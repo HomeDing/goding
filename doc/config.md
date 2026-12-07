@@ -21,13 +21,15 @@ Example:
       "key2": "value2"
     }
   },
-  "Volume": {
+  "Output": {
     "main": {
       "min": "0",
       "max": "100",
-      "endpoint": "out:con",
+      "endpoint": "con",
       "value": "50"
-    },
+    }
+  },
+  "Volume": {
     "traydio": {
       "min": "0",
       "max": "100",

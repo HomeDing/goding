@@ -11,6 +11,7 @@ package elements
 import (
 	"fmt"
 	"log/slog"
+	"os"
 
 	"github.com/HomeDing/goding/internal/common"
 )
@@ -27,6 +28,10 @@ func init() {
 // NewDeviceFactory creates a Device element with default logging configuration.
 func NewDeviceFactory(elementID string) common.Element {
 	e := &Device{Base: *NewBaseFactory("device", elementID)}
+
+	computerName, _ := os.Hostname()
+	e.Config["hostname"] = computerName
+
 	return e
 }
 

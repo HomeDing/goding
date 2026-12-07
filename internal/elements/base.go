@@ -13,6 +13,11 @@ import (
 	"strings"
 )
 
+// MakeKey generates a unique key for an element based on its type and ID.
+func MakeKey(t string, id string) string {
+	return t + "/" + id
+}
+
 // Base provides the common behaviors shared by element implementations.
 type Base struct {
 	// Type of the element, e.g., "Volume", "Temp", etc. will never be changed after creation.

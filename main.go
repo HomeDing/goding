@@ -45,76 +45,63 @@ func isCommand(a string) bool {
 		(a == "list"))
 } // isCommand()
 
-// runCommand executes the command with the given arguments.
-func runCommand(command string, args []string) {
-	slog.Debug("main.doCommand", slog.String("command", command), slog.Any("args", args))
+type requestedCommand struct {
+	name string
+	args []string
+}
 
+// parseCommandArguments parses command arguments without starting commands.
+func parseCommandArguments(command string, args []string) {
 	switch command {
 	case "help":
 		help.ParseArguments(args)
-		help.Run(&activeCommands)
-
 	case "serve":
-		// switch on dev mode to enable supporting functionality for development and debugging.
 		global.DevFlag = true
 		serve.ParseArguments(args)
-		serve.Run(&activeCommands)
-
 	case "list":
 		list.ParseArguments(args)
-		list.Run(&activeCommands)
-
 	case "midi":
-		// switch on dev mode to enable supporting functionality for development and debugging.
 		global.DevFlag = true
 		midi.ParseArguments(args)
-		midi.Run(&activeCommands)
-
 	default:
 		slog.Error("unknown command: " + command + ". Use 'goding help' for usage information.")
 		os.Exit(-1)
-	} // switch
+	}
+}
 
-} // runCommand()
-
-// Command-line parsing behavior:
-// A Command argument can be followed by any other arguments that are handled
-// as parameters for that command.
-// The next command argument will be treated as a new command and the previous command will be executed with the parameters that were found before it.
-// If no command is given, the default command is 'serve'.
-func parseAndRun(args []string) {
-	var command = ""
+// parseCommands collects and parses commands without starting goroutines.
+func parseCommands(args []string) []requestedCommand {
+	var command string
 	var firstParamIdx = 1
 	var lastParamIdx = 0
+	commands := make([]requestedCommand, 0)
 
-	slog.Debug("parse", slog.Any("args", args))
-
-	// args[0] is the program started. ignore.
 	for argIdx := range args {
-		slog.Debug("parse.process", slog.Any("arg", args[argIdx]))
-
 		if !(argIdx == len(args) || isCommand(args[argIdx])) {
-			// This argument is a parameter (short case first)
 			lastParamIdx = argIdx
 			continue
 		}
 
-		// First/last: handle command
 		if len(command) > 0 {
-			runCommand(command, args[firstParamIdx:lastParamIdx+1])
+			commandArgs := args[firstParamIdx : lastParamIdx+1]
+			parseCommandArguments(command, commandArgs)
+			commands = append(commands, requestedCommand{name: command, args: commandArgs})
 		}
 
 		if argIdx < len(args) {
-			// next command
 			command = args[argIdx]
 			firstParamIdx = argIdx + 1
 			lastParamIdx = argIdx
 		}
-	} // for
+	}
 
 	if len(command) > 0 {
-		runCommand(command, args[firstParamIdx:lastParamIdx+1])
+		commandArgs := args[firstParamIdx : lastParamIdx+1]
+		parseCommandArguments(command, commandArgs)
+		commands = append(commands, requestedCommand{name: command, args: commandArgs})
 	}
+
+	return commands
 }
 
 func openBrowser(page string) {
@@ -191,64 +178,89 @@ func main() {
 		args = append(args, "midi", "serve")
 	}
 
-	// commands that do not need to start the tray and the main window event loop can be handled here.
-	switch args[1] {
-	case "help":
-		helpMode = true
-		help.ParseArguments(args[2:])
-		help.Run(&activeCommands)
-
-	case "list":
-		list.ParseArguments(args[2:])
-		list.Run(&activeCommands)
-
-	default:
-		parseAndRun(args[1:])
-
-		if global.VerboseFlag {
-			slog.Info("using verbose logging...")
-			slog.SetLogLoggerLevel(slog.LevelDebug)
-		}
-
-		deviceElement, err := elements.NewElement("device", "0")
-		if err == nil {
-			registry.Register(deviceElement)
-		}
-
-		config.Init()
-		_, err = config.Load()
-		if err != nil {
-			slog.Error("failed to load config", "err", err)
-		}
-		config.Storage.CreateElements()
-		registry.StartElements()
-		global.ConfigMode = false // configuration is now loaded and processed, stop changing Config values in elements
-
-		signal.Notify(quitChannel, syscall.SIGINT, syscall.SIGTERM)
-
-		// Run a goroutine to listen for signals that will terminate the application.
-		// When a signal is received, it will stop all running commands / goroutines and clean up resources before exiting.
-		go func() {
-			slog.Debug("[Signal] waiting")
-			sig := <-quitChannel // Wait for a signal
-			slog.Debug("[Signal] Caught signal", slog.Any("sig", sig))
-
-			// Stop all co-routines and clean up resources before exiting.
-			help.Stop()
-			serve.Stop()
-			midi.Stop()
-			// And then stop the main window event loop.
-			tray.Remove()
-			global.Display.Destroy(false)
-			// tray.Remove()
-		}()
-
-		if err := tray.Run(); err != nil {
-			slog.Error("Tray initialization", "err", err)
-		}
-
-		activeCommands.Wait() // Block until all workers finish
+	config.Init()
+	if _, err := config.Load(); err != nil {
+		slog.Error("failed to load config", "err", err)
 	}
+
+	commands := parseCommands(args[1:])
+
+	for _, command := range commands {
+		if command.name == "help" {
+			helpMode = true
+			help.Run(&activeCommands)
+			return
+		}
+	}
+
+	if len(commands) == 1 && commands[0].name == "list" {
+		if err := list.Run(&activeCommands); err != nil {
+			slog.Error("failed to start list command", "error", err)
+		}
+		activeCommands.Wait()
+		return
+	}
+
+	for _, command := range commands {
+		if command.name == "serve" {
+			if err := serve.Run(&activeCommands); err != nil {
+				slog.Error("failed to start web server", "error", err)
+				os.Exit(-1)
+			}
+			break
+		}
+	}
+
+	if global.VerboseFlag {
+		slog.Info("using verbose logging...")
+		slog.SetLogLoggerLevel(slog.LevelDebug)
+	}
+
+	deviceElement, err := elements.NewElement("device", "0")
+	if err == nil {
+		registry.Register(deviceElement)
+	}
+
+	config.Storage.CreateElements()
+	registry.StartElements()
+	global.ConfigMode = false // configuration is now loaded and processed, stop changing Config values in elements
+
+	for _, command := range commands {
+		switch command.name {
+		case "midi":
+			if err := midi.Run(&activeCommands); err != nil {
+				slog.Error("failed to start MIDI command", "error", err)
+			}
+		case "list":
+			if err := list.Run(&activeCommands); err != nil {
+				slog.Error("failed to start list command", "error", err)
+			}
+		}
+	}
+
+	signal.Notify(quitChannel, syscall.SIGINT, syscall.SIGTERM)
+
+	// Run a goroutine to listen for signals that will terminate the application.
+	// When a signal is received, it will stop all running commands / goroutines and clean up resources before exiting.
+	go func() {
+		slog.Debug("[Signal] waiting")
+		sig := <-quitChannel // Wait for a signal
+		slog.Debug("[Signal] Caught signal", slog.Any("sig", sig))
+
+		// Stop all co-routines and clean up resources before exiting.
+		help.Stop()
+		serve.Stop()
+		midi.Stop()
+		// And then stop the main window event loop.
+		tray.Remove()
+		global.Display.Destroy(false)
+	}()
+
+	if err := tray.Run(); err != nil {
+		slog.Error("Tray initialization", "err", err)
+	}
+
+	activeCommands.Wait() // Block until all workers finish
 
 	if global.VerboseFlag {
 		slog.Debug("main.end")

@@ -73,6 +73,24 @@ type inputListener struct {
 var inputListeners sync.Map
 var nextInputListenerID atomic.Uintptr
 
+var lastMessageMu sync.RWMutex
+var lastReceivedMessage string
+
+// SetLastMessage stores the latest received MIDI message for REST status queries.
+func SetLastMessage(message string) {
+	lastMessageMu.Lock()
+	lastReceivedMessage = message
+	lastMessageMu.Unlock()
+}
+
+// GetLastMessage returns the latest received MIDI message.
+func GetLastMessage() string {
+	lastMessageMu.RLock()
+	message := lastReceivedMessage
+	lastMessageMu.RUnlock()
+	return message
+}
+
 type openedInputDevice struct {
 	device     InputDevice
 	handle     winma.HMIDIIN
@@ -131,6 +149,11 @@ func ListenInputDevice(deviceName string, stop <-chan bool, handler func(Message
 	deviceChanges, unsubscribe := devicechange.Subscribe()
 	defer unsubscribe()
 
+	lastMessageHandler := func(message Message) {
+		SetLastMessage(message.String())
+		handler(message)
+	}
+
 	opened := make(map[uint32]*openedInputDevice)
 	defer func() {
 		for _, device := range opened {
@@ -159,7 +182,7 @@ func ListenInputDevice(deviceName string, stop <-chan bool, handler func(Message
 			if _, ok := opened[device.ID]; ok {
 				continue
 			}
-			openedDevice, err := openInputDevice(device, handler)
+			openedDevice, err := openInputDevice(device, lastMessageHandler)
 			if err != nil {
 				slog.Warn("midi input device open failed", "device", device.Name, "id", device.ID, "error", err)
 				continue
@@ -183,6 +206,7 @@ func ListenInputDevice(deviceName string, stop <-chan bool, handler func(Message
 	}
 }
 
+// retrieve the list of midi input devices that match the given device name (case-insensitive).
 func matchingInputDevices(devices []InputDevice, deviceName string) []InputDevice {
 	deviceName = strings.ToLower(deviceName)
 	matches := make([]InputDevice, 0, len(devices))
@@ -194,6 +218,7 @@ func matchingInputDevices(devices []InputDevice, deviceName string) []InputDevic
 	return matches
 }
 
+// return the first matching midi input device for the given device name (case-insensitive).
 func openInputDevice(device InputDevice, handler func(Message)) (*openedInputDevice, error) {
 	listenerID := nextInputListenerID.Add(1)
 	inputListeners.Store(listenerID, &inputListener{handler: handler})

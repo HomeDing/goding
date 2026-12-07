@@ -59,6 +59,36 @@ These REST services can be used in the GoDing implementation to exchange Windows
 and trigger actions on the windows machine for the defined elements.
 
 
+### REST Midi Endpoints
+
+Internal packages register MIDI-related HTTP handlers with `serve.Handle(pattern, handler)`.
+The MIDI command registers these handlers when it starts and `global.HasServer` is true.
+The current handlers are implemented in `internal/midi/midiServices.go`.
+
+All REST services use the `/api` prefix. The web server starts before elements and other
+commands are initialized, so the `/api` routes are available as soon as the listener is ready.
+
+* `GET /api/midi/devices` - Returns the available Windows MIDI input devices as a JSON array.
+  Each item contains the device `ID` and `Name`.
+
+* `GET /api/midi/lastmessage` - Returns the latest supported MIDI message received by the
+  listener. The response object uses `lastMessage` as a string:
+
+  ```json
+  { "lastMessage": "[12] CC 60" }
+  ```
+
+When no supported MIDI message has been received yet, `lastMessage` is an empty string.
+MIDI message strings use the format `[channel] ON note`, `[channel] OFF note`,
+`[channel] CC controller`, or `[channel] PC program`.
+
+### REST Audio Endpoints
+
+* `GET /api/sessions` - Returns the active audio sessions on the default output device as
+a JSON array. Session entries include their endpoint, process, active state, and volume data
+when supplied by the Windows audio subsystem.
+
+
 ## Implementation approach
 
 The web server is implemented in the folder [/cmd/serve](/cmd/serve).

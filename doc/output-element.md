@@ -6,11 +6,12 @@ The `Output` element controls a selected Windows audio output device. It uses th
 
 All configuration and runtime values are represented as strings.
 
-| Attribute | Kind | Default | Description |
-| --- | --- | --- | --- |
-| `device` | Configuration | Empty | Case-insensitive substring used to find the first active output device whose name contains it. |
-| `default` | Runtime | `0` | Boolean flag. When set to a true value, the selected device is made the Windows default output device, then the flag is reset to `0`. |
-| `mute` | Runtime | `0` | Boolean mute state applied to the selected device. |
+| Attribute | Kind          | Default | Description                                                                                                                           |
+| --------- | ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `device`  | Configuration | Empty   | Case-insensitive substring used to find the first active output device whose name contains it.                                        |
+| `volume`  | Runtime       | `50`    | Output volume from `0` to `100`. Invalid numbers are rejected; values outside the range are clamped.                                  |
+| `default` | Runtime       | `0`     | Boolean flag. When set to a true value, the selected device is made the Windows default output device, then the flag is reset to `0`. |
+| `mute`    | Runtime       | `0`     | Boolean mute state applied to the selected device.                                                                                    |
 
 Boolean values are stored as `"0"` or `"1"`. The parser accepts positive numeric values and the words `true`, `yes`, or `on` as true; zero, negative numbers, `false`, `no`, `off`, and unrecognized values resolve to false. Unknown attribute names are rejected. A known attribute's `Set` call reports that the key is recognized even if the device could not be found or the Windows operation had no effect; see the [Base Element API](elements.md#Set-Return-Value).
 
@@ -20,7 +21,7 @@ When the element starts, it looks up the first active output device whose friend
 
 Setting `default` to true invokes the Windows audio policy interface to make the selected device the default for the Console, Multimedia, and Communications roles. After attempting that operation, the `default` value is reset to `"0"`, so it acts as a trigger rather than a persistent status indicator.
 
-Setting `mute` updates the selected output endpoint through Windows Core Audio. The mute value is also applied when the element starts, and subsequent updates apply the requested state immediately while the element is active.
+Setting `volume` updates the selected output endpoint through Windows Core Audio. At startup, the configured runtime volume is applied. Setting `mute` updates the selected endpoint's mute state immediately while the element is active.
 
 The element has no recurring work and inherits the Base implementation of `Loop`, which returns false.
 

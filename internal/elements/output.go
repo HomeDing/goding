@@ -11,6 +11,7 @@ package elements
 
 import (
 	"log/slog"
+	"strconv"
 
 	"github.com/HomeDing/goding/internal/audio"
 	"github.com/HomeDing/goding/internal/common"
@@ -31,7 +32,8 @@ func init() {
 func NewOutputFactory(elementID string) common.Element {
 	e := &Output{Base: *NewBaseFactory("output", elementID)}
 
-	e.Config["device"] = ""   // "device" is the name of the output device to be controlled, e.g., "Speakers (Realtek(R) Audio)"
+	e.Config["device"] = "" // "device" is the name of the output device to be controlled, e.g., "Speakers (Realtek(R) Audio)"
+	e.Values["volume"] = "50"
 	e.Values["default"] = "0" // "default" is a boolean indicating whether this output device should be the default output device (1) or not (0)
 	e.Values["mute"] = "0"    // "mute" is a boolean indicating whether this output device should be muted (1) or not (0)
 
@@ -42,15 +44,36 @@ func NewOutputFactory(elementID string) common.Element {
 func (e *Output) Set(key, value string) bool {
 	slog.Debug("output.set", "element", e.GetKey(), "key", key, "value", value)
 
-	// save the setting or config. If unknown return false.
-	if !e.Base.Set(key, value) {
-		return false
-	}
-
 	switch key {
 	case "device":
+		if !e.Base.Set(key, value) {
+			return false
+		}
 		e.device = nil
 		e.applyConfiguredState()
+		return true
+
+	case "volume":
+		volume, err := strconv.Atoi(value)
+		if err != nil {
+			return false
+		}
+		if volume < 0 {
+			volume = 0
+		} else if volume > 100 {
+			volume = 100
+		}
+
+		if !e.Base.Set("volume", strconv.Itoa(volume)) {
+			return false
+		}
+		if e.isActive {
+			if device := e.getDevice(); device != nil {
+				if err := device.SetVolume(volume); err != nil {
+					slog.Warn("failed to set output device volume", "element", e.GetKey(), "device", device.Name, "volume", volume, "error", err)
+				}
+			}
+		}
 		return true
 
 	// boolean values are stored as 0 or 1, and applied to the device if active
@@ -70,6 +93,13 @@ func (e *Output) Set(key, value string) bool {
 func (e *Output) Start() {
 	slog.Debug("output.start", "element", e.GetKey())
 	e.Base.Start()
+	if volume, err := strconv.Atoi(e.Values["volume"]); err == nil {
+		if device := e.getDevice(); device != nil {
+			if err := device.SetVolume(volume); err != nil {
+				slog.Warn("failed to set output device volume", "element", e.GetKey(), "device", device.Name, "volume", volume, "error", err)
+			}
+		}
+	}
 	e.applyConfiguredState()
 }
 

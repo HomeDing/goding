@@ -47,3 +47,7 @@ handle lifecycle, callback, and short-message decoding. It uses
 Windows MIDI interfaces. The `cmd/midi` package handles command lifecycle and action
 dispatch, keeping direct Win32 calls out of the command code.
 
+When the web server is running, `cmd/midi.Run` registers the MIDI REST handlers through
+`serve.Handle`. MIDI REST routes are not registered for a MIDI-only startup where no server
+exists. Startup order is help, serve, elements, then MIDI and remaining commands.
+

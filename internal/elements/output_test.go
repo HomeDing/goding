@@ -24,6 +24,9 @@ func TestNewOutputFactory(t *testing.T) {
 	if got := output.Values["mute"]; got != "0" {
 		t.Fatalf("mute = %q, want 0", got)
 	}
+	if got := output.Values["volume"]; got != "50" {
+		t.Fatalf("volume = %q, want 50", got)
+	}
 	if output.Loop() {
 		t.Fatal("Loop() = true, want false")
 	}
@@ -71,5 +74,37 @@ func TestOutputSetNormalizesBooleans(t *testing.T) {
 	}
 	if got := output.Values["mute"]; got != "0" {
 		t.Fatalf("invalid boolean input should be stored as 0, got %q", got)
+	}
+}
+
+func TestOutputVolume(t *testing.T) {
+	output := NewOutputFactory("speaker").(*Output)
+
+	if !output.Set("volume", "25") {
+		t.Fatal("expected volume runtime value to be accepted")
+	}
+	if got := output.Values["volume"]; got != "25" {
+		t.Fatalf("volume = %q, want 25", got)
+	}
+
+	if !output.Set("volume", "125") {
+		t.Fatal("expected over-range volume to be accepted and clamped")
+	}
+	if got := output.Values["volume"]; got != "100" {
+		t.Fatalf("volume = %q, want 100", got)
+	}
+
+	if !output.Set("volume", "-5") {
+		t.Fatal("expected negative volume to be accepted and clamped")
+	}
+	if got := output.Values["volume"]; got != "0" {
+		t.Fatalf("volume = %q, want 0", got)
+	}
+
+	if output.Set("volume", "not-a-number") {
+		t.Fatal("expected invalid numeric volume to be rejected")
+	}
+	if got := output.Values["volume"]; got != "0" {
+		t.Fatalf("invalid volume changed state: got %q, want 0", got)
 	}
 }

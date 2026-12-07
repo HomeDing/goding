@@ -11,7 +11,11 @@
 // It can be imported by other internal packages as needed.
 package global
 
-import "github.com/HomeDing/goding/internal/osd"
+import (
+	"net/http"
+
+	"github.com/HomeDing/goding/internal/osd"
+)
 
 // current executed command (e.g. "serve", "client", etc.)
 var Command string = ""
@@ -21,6 +25,12 @@ var VerboseFlag bool = false
 
 // global flag indicating whether the process has a console window
 var HasTerminal bool = false
+
+// HasServer indicates whether the HTTP web server is active.
+var HasServer bool = false
+
+// HTTPHandler registers an HTTP route with the running web server.
+var HTTPHandler func(pattern string, handler http.Handler)
 
 // global flag for development mode. This is set when starting from the command line with any command argument.
 var DevFlag bool = false

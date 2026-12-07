@@ -14,8 +14,8 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
-	"os"
 	"sync"
 	"time"
 
@@ -35,9 +35,38 @@ var serveFlags *flag.FlagSet
 
 var BaseURL string
 
+type routeRegistration struct {
+	pattern string
+	handler http.Handler
+}
+
+var routeRegistrations = make([]routeRegistration, 0)
+var routePatterns = make(map[string]struct{})
+var activeMux *http.ServeMux
+var routeRegistrationsMu sync.RWMutex
+
+// Handle registers an HTTP route for the server. Internal packages call this during startup.
+func Handle(pattern string, handler http.Handler) {
+	if handler == nil {
+		panic("serve.Handle requires a handler")
+	}
+
+	routeRegistrationsMu.Lock()
+	if _, exists := routePatterns[pattern]; !exists {
+		routePatterns[pattern] = struct{}{}
+		routeRegistrations = append(routeRegistrations, routeRegistration{pattern: pattern, handler: handler})
+		if activeMux != nil {
+			activeMux.Handle(pattern, handler)
+		}
+	}
+	routeRegistrationsMu.Unlock()
+}
+
 // Initialize the serve command and its flags in the Init function, which is called before main.
 // This allows us to set up the command and its flags before parsing the command-line arguments in main.
 func init() {
+	global.HTTPHandler = Handle
+
 	// define the flags for the serve command
 	serveFlags = flag.NewFlagSet("serve", flag.ExitOnError)
 	serveFlags.IntVar(&global.Port, "port", 3333, "port to listen on")
@@ -80,12 +109,23 @@ func Run(wg *sync.WaitGroup) error {
 
 	mux := http.NewServeMux()
 
+	routeRegistrationsMu.Lock()
+	activeMux = mux
+	routeRegistrationsMu.Unlock()
+
 	// TODO: enable embedding the files from /web into the bi^nary using the embed package
 
 	// fs := GoDingFileSystem{fs: http.Dir(global.WebFolder)}
 
 	// use extended FileServer-Handler for static files
 	mux.Handle("/", GoDingFileServer(global.WebFolder))
+
+	routeRegistrationsMu.RLock()
+	registeredRoutes := append([]routeRegistration(nil), routeRegistrations...)
+	routeRegistrationsMu.RUnlock()
+	for _, route := range registeredRoutes {
+		mux.Handle(route.pattern, route.handler)
+	}
 	mux.HandleFunc("GET /config.json", func(w http.ResponseWriter, r *http.Request) {
 		data := config.RawJSON()
 		if data == "" {
@@ -96,30 +136,6 @@ func Run(wg *sync.WaitGroup) error {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write([]byte(data))
 	})
-
-	// Return the local computer name as the device element in the environment data.
-	mux.HandleFunc("GET /env.json", func(w http.ResponseWriter, r *http.Request) {
-		computerName, err := os.Hostname()
-		if err != nil {
-			slog.Error("failed to get computer name", "error", err)
-			http.Error(w, "failed to get computer name", http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		result := map[string]map[string]string{
-			"device/0": {"name": computerName},
-		}
-		if err := json.NewEncoder(w).Encode(result); err != nil {
-			slog.Error("failed to encode environment data", "error", err)
-		}
-	})
-
-	// List all existing devices in the system
-	mux.Handle("GET /api/devices", HandleListDevices())
-
-	// List all existing devices in the system
-	mux.Handle("GET /api/sessions", HandleListSessions())
 
 	// List all implemented element types in the system
 	mux.HandleFunc("GET /api/elements", func(w http.ResponseWriter, r *http.Request) {
@@ -207,14 +223,17 @@ func Run(wg *sync.WaitGroup) error {
 		Handler: chain,
 	}
 
-	// Read https://www.codestudy.net/blog/how-to-stop-http-listenandserve/
+	listener, err := net.Listen("tcp", srv.Addr)
+	if err != nil {
+		return err
+	}
+	global.HasServer = true
 
 	go func() {
 		slog.Debug("serve web server starting ...")
 		defer wg.Done() // let main know we server is done
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if err := srv.Serve(listener); err != nil && err != http.ErrServerClosed {
 			slog.Error("serve", slog.Any("serve.error", err))
-			os.Exit(-1)
 		}
 		slog.Debug("serve web server stopped.")
 	}()
@@ -228,6 +247,10 @@ func Run(wg *sync.WaitGroup) error {
 func Stop() {
 	slog.Debug("serve.Stop()")
 	if isStarted && srv != nil {
+		global.HasServer = false
+		routeRegistrationsMu.Lock()
+		activeMux = nil
+		routeRegistrationsMu.Unlock()
 		slog.Debug("serve Shutdown...")
 
 		// Create a context with timeout to ensure shutdown completes
