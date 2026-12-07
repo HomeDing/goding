@@ -148,6 +148,10 @@ func listen(quitChan chan bool, wg *sync.WaitGroup) error {
 func Run(wg *sync.WaitGroup) error {
 	slog.Debug("midi.Run()")
 
+	if global.HasServer && global.HTTPHandler != nil {
+		midiDevices.RegisterHTTPHandlers(global.HTTPHandler)
+	}
+
 	// start a goroutine to listen to midi events
 	isStarted = true
 	slog.Info("Listening for midi messages...")
