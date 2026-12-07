@@ -33,6 +33,15 @@ const (
 	// Window      EndpointType = 3
 )
 
+// EndpointRole selects one of Windows' default audio endpoint roles.
+type EndpointRole int
+
+const (
+	RoleConsole EndpointRole = iota
+	RoleMultimedia
+	RoleCommunications
+)
+
 // The EndpointInfo contains the common attributes and functions of devices and sessions.
 type EndpointInfo struct {
 	Name string // friendly name of device or application, used for matching
@@ -95,9 +104,13 @@ func ParseEndpoint(name string) (EndpointType, string) {
 
 	// verify sType
 	if epType == Input || epType == Output {
-		switch sID {
-		case "main", "console":
+		switch {
+		case sID == "main", len(sID) >= 3 && strings.HasPrefix("console", sID):
 			sID = "con"
+		case len(sID) >= 3 && strings.HasPrefix("communication", sID):
+			sID = "com"
+		case len(sID) >= 3 && strings.HasPrefix("multimedia", sID):
+			sID = "mul"
 		}
 	}
 	return epType, sID

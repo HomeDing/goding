@@ -149,30 +149,35 @@ func GetlatestFor(target string) (string, bool) {
 // action : type/id?key=value
 func DispatchNow(action string) {
 	slog.Debug("DispatchNow", slog.String("action", action))
-	var action1, action2 string
+	var typeID, keyValue string
+	var elementType, elementID string
 	// var err error
 	var found bool
 
-	action1, action2, found = strings.Cut(action, "?")
+	typeID, keyValue, found = strings.Cut(action, "?")
 	if !found {
 		return
 	}
 
-	eType, eID, found := strings.Cut(action1, "/")
+	elementType, elementID, found = strings.Cut(typeID, "/")
 	if !found {
 		return
 	}
 
-	e := registry.Find(eType, eID)
+	e := registry.Find(elementType, elementID)
 	if e == nil {
-		slog.Warn("element not found", slog.String("t", eType), slog.String("id", eID))
+		slog.Warn("element not found", slog.String("t", elementType), slog.String("id", elementID))
 		return
 	}
 
-	if len(action2) > 0 {
-		aKey, aValue, found := strings.Cut(action2, "=")
+	if len(keyValue) > 0 {
+		aKey, aValue, found := strings.Cut(keyValue, "=")
 		if found {
+			// Set the key-value pair on the element.
 			e.Set(aKey, aValue)
+		} else {
+			// If no value is provided, treat it as a boolean flag and set it to "1".
+			e.Set(aKey, "1")
 		}
 	}
 }

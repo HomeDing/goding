@@ -270,26 +270,30 @@ func (this *OSD) windowProc(hwnd foundation.HWND, message uint32, wParam foundat
 		dc := gdi.BeginPaint(hwnd, &paint)
 		var clientRect foundation.RECT
 
+		// fill the whole window with the background color
 		wm.GetClientRect(hwnd, &clientRect)
 		backgroundBrush := gdi.GetSysColorBrush(gdi.COLOR_WINDOW)
 		gdi.FillRect(dc, &clientRect, backgroundBrush)
 		gdi.SetBkMode(dc, int32(gdi.TRANSPARENT))
 		gdi.SetTextColor(dc, this.color)
 
+		// Draw the Header text
 		gdi.SelectObject(dc, gdi.HGDIOBJ(this.headingFont))
 		gdi.DrawTextEx(dc,
 			win32.UTF16Ptr(this.headingText), int32(len(this.headingText)),
 			&this.uiTitleRect,
 			gdi.DT_TOP+gdi.DT_LEFT, nil)
 
+		// Draw the Progress Bar
 		if this.progress >= 0 {
-			trackBrush := gdi.CreateSolidBrush(foundation.COLORREF(0x00D0eeD0))
+			// The background of the progress bar is a light gray rectangle, and the completed portion is filled with a darker gray.
+			trackBrush := gdi.CreateSolidBrush(foundation.COLORREF(0x00e0e0e0))
 			gdi.FillRect(dc, &this.uiMessageRect, trackBrush)
 			gdi.DeleteObject(gdi.HGDIOBJ(trackBrush))
 
 			progressRect := this.uiMessageRect
 			progressRect.Right = progressRect.Left + ((progressRect.Right-progressRect.Left)*this.progress)/100
-			completedBrush := gdi.CreateSolidBrush(foundation.COLORREF(0x00D0d0D0))
+			completedBrush := gdi.CreateSolidBrush(foundation.COLORREF(0x00b0b0b0))
 			gdi.FillRect(dc, &progressRect, completedBrush)
 			gdi.DeleteObject(gdi.HGDIOBJ(completedBrush))
 		}

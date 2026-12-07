@@ -34,6 +34,33 @@ func TestEndpointIdentifiers(t *testing.T) {
 	if et, s := ParseEndpoint("out:console"); et != Output || s != "con" {
 		t.Fatal("expected out:con to be usable as endpoint identifier")
 	}
+	if et, s := ParseEndpoint("out:communication"); et != Output || s != "com" {
+		t.Fatal("expected out:communication to normalize to out:com")
+	}
+	if et, s := ParseEndpoint("output:multimedia"); et != Output || s != "mul" {
+		t.Fatal("expected output:multimedia to normalize to output:mul")
+	}
+
+	rolePrefixes := []struct {
+		name string
+		want string
+	}{
+		{name: "con", want: "con"},
+		{name: "cons", want: "con"},
+		{name: "console", want: "con"},
+		{name: "com", want: "com"},
+		{name: "comm", want: "com"},
+		{name: "communication", want: "com"},
+		{name: "mul", want: "mul"},
+		{name: "mult", want: "mul"},
+		{name: "multimedia", want: "mul"},
+		{name: "concrete", want: "concrete"},
+	}
+	for _, test := range rolePrefixes {
+		if _, got := ParseEndpoint("out:" + test.name); got != test.want {
+			t.Errorf("ParseEndpoint(out:%q) name = %q, want %q", test.name, got, test.want)
+		}
+	}
 
 	if et, s := ParseEndpoint("in:main"); et != Input || s != "con" {
 		t.Fatal("expected out:con to be usable as endpoint identifier")

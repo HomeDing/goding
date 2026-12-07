@@ -36,7 +36,7 @@ func TestRegisteredElementFactories(t *testing.T) {
 		t.Fatal("NewElement() expected an error for an unregistered type")
 	}
 
-	if got, want := FactoryNames(), []string{"midi", "volume"}; !reflect.DeepEqual(got, want) {
+	if got, want := FactoryNames(), []string{"device", "midi", "output", "volume"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("FactoryNames() = %v, want %v", got, want)
 	}
 }
@@ -59,6 +59,9 @@ func TestNewVolumeElement(t *testing.T) {
 
 	if got, want := volume.Values["value"], "50"; got != want {
 		t.Fatalf("expected value in Values map %q, got %q", want, got)
+	}
+	if got, want := volume.Values["volume"], "50"; got != want {
+		t.Fatalf("expected volume in Values map %q, got %q", want, got)
 	}
 }
 
@@ -83,6 +86,15 @@ func TestVolumeElementSet(t *testing.T) {
 
 	if got := volume.Values["value"]; got != "100" {
 		t.Fatalf("expected Values value to be constraint to max 100 after Set, got %q", got)
+	}
+	if ok := volume.Set("volume", "25"); !ok {
+		t.Fatal("expected volume runtime value to be accepted")
+	}
+	if got := volume.Values["value"]; got != "25" {
+		t.Fatalf("expected value alias to update to 25, got %q", got)
+	}
+	if got := volume.Values["volume"]; got != "25" {
+		t.Fatalf("expected volume runtime value to be 25, got %q", got)
 	}
 
 	if ok := volume.Set("unknown", "10"); ok {

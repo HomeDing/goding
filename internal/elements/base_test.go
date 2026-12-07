@@ -67,3 +67,55 @@ func TestBaseElementRejectsUnknownKeys(t *testing.T) {
 		t.Fatalf("expected Get to return empty string for unknown key, got %q", got)
 	}
 }
+
+func TestParseBool(t *testing.T) {
+	tests := []struct {
+		value string
+		want  bool
+	}{
+		{value: "1", want: true},
+		{value: "2", want: true},
+		{value: "0.5", want: true},
+		{value: "true", want: true},
+		{value: "YES", want: true},
+		{value: "On", want: true},
+		{value: "0", want: false},
+		{value: "false", want: false},
+		{value: "NO", want: false},
+		{value: "Off", want: false},
+		{value: "-1", want: false},
+	}
+
+	for _, test := range tests {
+		got := parseBool(test.value)
+		if got != test.want {
+			t.Errorf("ParseBool(%q) = %t, want %t", test.value, got, test.want)
+		}
+	}
+
+	if parseBool("sometimes") {
+		t.Fatal("ParseBool() = true for an unsupported value, want false")
+	}
+}
+
+func TestBaseElementSetBoolStoresConfigAndValue(t *testing.T) {
+	el := NewBaseElement("lamp", "boolean").(*Base)
+	el.Config["enabled"] = "0"
+	el.Values["running"] = "0"
+
+	if !el.SetBool("enabled", true) {
+		t.Fatal("expected SetBool to update a known config key")
+	}
+	if got := el.Config["enabled"]; got != "1" {
+		t.Fatalf("expected config bool to be stored as 1, got %q", got)
+	}
+	if !el.SetBool("running", false) {
+		t.Fatal("expected SetBool to update a known value key")
+	}
+	if got := el.Values["running"]; got != "0" {
+		t.Fatalf("expected runtime bool to be stored as 0, got %q", got)
+	}
+	if el.SetBool("missing", true) {
+		t.Fatal("expected SetBool to reject an unknown key")
+	}
+}

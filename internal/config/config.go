@@ -139,16 +139,21 @@ func (c Config) MarshalJSON() ([]byte, error) {
 func (c Config) CreateElements() {
 	for typeName, elementType := range c.ElementTypes {
 		for elementID, elementConfig := range elementType.Elements {
-			element, err := elements.NewElement(typeName, elementID)
-			if err != nil {
-				slog.Warn("unknown element", "type", typeName, "id", elementID)
-				continue
+			key := strings.ToLower(typeName) + "/" + elementID
+			element := registry.FindByKey(key)
+			if element == nil {
+				var err error
+				element, err = elements.NewElement(typeName, elementID)
+				if err != nil {
+					slog.Warn("unknown element", "type", typeName, "id", elementID)
+					continue
+				}
+				registry.Register(element)
 			}
 
 			for property, value := range elementConfig.Properties {
 				element.Set(strings.ToLower(property), value)
 			}
-			registry.Register(element)
 		}
 	}
 } // CreateElements()

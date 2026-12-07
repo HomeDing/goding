@@ -31,8 +31,8 @@ Supported messages become action keys using these formats:
 | Program change | `[channel] PC program`    | Program number   |
 
 Channels are zero-based. Note names use flat spellings and MIDI octave numbering; for
-example, note 60 is `C5`. Before lookup, the key is lowercased and spaces are removed.
-For example, `[2] ON C5` becomes `[2]onc5`.
+example, note 60 is `C4` and note 72 is `C5`. Before lookup, the key is lowercased and
+spaces are removed. For example, `[2] ON C4` becomes `[2]onc4`.
 
 MIDI elements register a key and action through `midi.Register`. When a message matches
 a registered key, `$v` in the action is replaced with the value shown above, then the

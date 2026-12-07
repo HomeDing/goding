@@ -27,7 +27,7 @@ type SessionInfo struct {
 }
 
 func sessionEnumerator() (*w32audio.IAudioSessionEnumerator, func(), error) {
-	device, deviceCleanup, err := defaultDevice(Output)
+	device, deviceCleanup, err := defaultDevice(Output, w32audio.EConsole)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/HomeDing/goding/internal/elements"
 	"github.com/HomeDing/goding/internal/elements/registry"
 )
 
@@ -75,6 +76,33 @@ func TestUnmarshalConfig(t *testing.T) {
 				t.Fatalf("RawJSON() = %q, want %q", got, test.data)
 			}
 		})
+	}
+}
+
+func TestCreateElementsReusesExistingElement(t *testing.T) {
+	existing, err := elements.NewElement("device", "0")
+	if err != nil {
+		t.Fatalf("NewElement(device/0) returned error: %v", err)
+	}
+	registry.Register(existing)
+
+	configuration := Config{ElementTypes: map[string]ElementType{
+		"device": {Elements: map[string]Element{
+			"0": {Properties: map[string]string{"log": "startup"}},
+		}},
+	}}
+
+	configuration.CreateElements()
+
+	configured := registry.Find("device", "0")
+	if configured == nil {
+		t.Fatal("expected existing device/0 to remain registered")
+	}
+	if configured != existing {
+		t.Fatal("expected CreateElements to reuse the existing device/0 instance")
+	}
+	if got := configured.Get("log"); got != "startup" {
+		t.Fatalf("configured log value = %q, want startup", got)
 	}
 }
 

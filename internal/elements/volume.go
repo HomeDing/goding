@@ -56,10 +56,12 @@ func NewVolumeElement(elementId string) common.Element {
 
 	// set initial runtime value
 	v.Values["value"] = "50"
+	v.Values["volume"] = "50"
 
 	v.minimum = 0
 	v.maximum = 100
 	v.value = 50
+	v.et, v.epName = audio.ParseEndpoint(v.Config["endpoint"])
 
 	return v
 } // NewVolumeElement()
@@ -68,22 +70,35 @@ func NewVolumeElement(elementId string) common.Element {
 
 // Get the deviceInfo when controlling a input or output device
 func (e *Volume) getDeviceInfo() *audio.DeviceInfo {
-	var ret *audio.DeviceInfo
-	var err error
-
-	switch e.et {
-	case audio.Input, audio.Output:
-		if e.epName == "con" {
-			ret, err = audio.GetDefaultDevice(e.et)
-		} else {
-			ret, err = audio.FindDevice(e.et, e.epName)
-		}
-		if err == nil {
-			e.device = ret
-			return ret
-		}
+	if e.et != audio.Input && e.et != audio.Output {
+		return nil
 	}
-	return nil
+
+	var role audio.EndpointRole
+	switch e.epName {
+	case "con":
+		role = audio.RoleConsole
+	case "com":
+		role = audio.RoleCommunications
+	case "mul":
+		role = audio.RoleMultimedia
+	default:
+		if e.device != nil {
+			return e.device
+		}
+		device, err := audio.FindDevice(e.et, e.epName)
+		if err != nil {
+			return nil
+		}
+		e.device = device
+		return device
+	}
+
+	device, err := audio.GetDefaultDeviceForRole(e.et, role)
+	if err != nil {
+		return nil
+	}
+	return device
 } // getDeviceInfo()
 
 // Get the current volume, fail without error returning 0
@@ -131,7 +146,7 @@ func (e *Volume) Set(key, value string) bool {
 	var err error
 	var newValue int
 
-	if key == "value" || key == "min" || key == "max" {
+	if key == "value" || key == "volume" || key == "min" || key == "max" {
 		if newValue, err = strconv.Atoi(value); err != nil {
 			return false
 		}
@@ -154,6 +169,7 @@ func (e *Volume) Set(key, value string) bool {
 			}
 			e.value = newValue
 			e.Values["value"] = strconv.Itoa(newValue)
+			e.Values["volume"] = strconv.Itoa(newValue)
 
 		case "mute":
 
@@ -162,6 +178,8 @@ func (e *Volume) Set(key, value string) bool {
 		case "endpoint":
 			e.et, e.epName = audio.ParseEndpoint(value)
 			e.Config["endpoint"] = e.et.String() + ":" + e.epName
+			e.device = nil
+			e.session = nil
 			if e.et == audio.Unknown {
 				return false
 			}
@@ -176,10 +194,6 @@ func (e *Volume) Set(key, value string) bool {
 	return false
 }
 
-func (e *Volume) Loop() bool {
-	return false
-}
-
 func (e *Volume) Start() {
 	// check parameters to be useful
 	if e.maximum < e.minimum {
@@ -191,6 +205,7 @@ func (e *Volume) Start() {
 
 	e.value = e.getVolume()
 	e.Values["value"] = strconv.Itoa(e.value)
+	e.Values["volume"] = strconv.Itoa(e.value)
 	slog.Debug("volume.start", "currentVolume", e.value)
 }
 

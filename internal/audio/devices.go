@@ -168,7 +168,7 @@ func deviceEnumerator() (*w32audio.IMMDeviceEnumerator, func(), error) {
 }
 
 // defaultDevice returns the currently selected default audio device for the given flow.
-func defaultDevice(ept EndpointType) (*w32audio.IMMDevice, func(), error) {
+func defaultDevice(ept EndpointType, role w32audio.ERole) (*w32audio.IMMDevice, func(), error) {
 	if err := validateEndpointType(ept); err != nil {
 		return nil, nil, err
 	}
@@ -179,7 +179,7 @@ func defaultDevice(ept EndpointType) (*w32audio.IMMDevice, func(), error) {
 	}
 
 	var device *w32audio.IMMDevice
-	if err := deviceEnum.GetDefaultAudioEndpoint(dataFlow(ept), w32audio.EConsole, &device); err != nil {
+	if err := deviceEnum.GetDefaultAudioEndpoint(dataFlow(ept), role, &device); err != nil {
 		cleanup()
 		return nil, nil, err
 	}
@@ -244,11 +244,28 @@ func (d *DeviceInfo) endpointVolume() (*w32audio.IMMDevice, *audioendpoints.IAud
 //
 // This function initializes COM internally and ensures proper cleanup.
 func GetDefaultDevice(ept EndpointType) (*DeviceInfo, error) {
+	return GetDefaultDeviceForRole(ept, RoleConsole)
+} // GetDefaultDevice()
+
+// GetDefaultDeviceForRole retrieves the active default audio endpoint for the given flow and role.
+func GetDefaultDeviceForRole(ept EndpointType, role EndpointRole) (*DeviceInfo, error) {
 	if err := validateEndpointType(ept); err != nil {
 		return nil, err
 	}
 
-	mmd, cleanup, err := defaultDevice(ept)
+	var windowsRole w32audio.ERole
+	switch role {
+	case RoleConsole:
+		windowsRole = w32audio.EConsole
+	case RoleMultimedia:
+		windowsRole = w32audio.EMultimedia
+	case RoleCommunications:
+		windowsRole = w32audio.ECommunications
+	default:
+		return nil, fmt.Errorf("unsupported audio endpoint role %d", role)
+	}
+
+	mmd, cleanup, err := defaultDevice(ept, windowsRole)
 	if err != nil {
 		return nil, err
 	}
@@ -259,7 +276,7 @@ func GetDefaultDevice(ept EndpointType) (*DeviceInfo, error) {
 		return nil, err
 	}
 	return &deviceInfo, nil
-} // GetDefaultDevice()
+} // GetDefaultDeviceForRole()
 
 // ListDevices enumerates all active audio endpoint devices for the specified
 // data flow direction (render or capture) using the Windows Core Audio MMDevice API.

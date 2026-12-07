@@ -31,7 +31,6 @@ definition with a short one line file description and the copyright statement li
 // Copyright (c) 2026-2026 by Matthias Hertel, <http://www.mathertel.de>
 // This work is licensed under a BSD style license.
 // See <https://github.com/HomeDing/goding/blob/main/LICENSE> for details.
-
 ```
 
 This must be placed before the package statement and separated by a blank line at the end.

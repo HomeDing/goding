@@ -20,6 +20,10 @@ buildTray:
 	$(info building $(BINARY)...)
 	go build -ldflags="-H=windowsgui" -v -o $(BINARY) $(PKG)
 
+copyAutostart: buildTray
+	$(info copying to autostart folder...)
+	copy $(BINARY) "C:\Users\Matthias\autostart"
+
 test:
 	$(info testing...)
 	go test ./...

@@ -9,6 +9,8 @@ package elements
 
 import (
 	"log/slog"
+	"strconv"
+	"strings"
 
 	"github.com/HomeDing/goding/internal/common"
 )
@@ -35,6 +37,7 @@ func NewBaseElement(elType string, elId string) common.Element {
 	return newBaseElement(elType, elId)
 }
 
+// factory function for creating a new Base element. This is used by the element registry to create new instances.
 func newBaseElement(elType string, elId string) *Base {
 	this := &Base{
 		elementType: elType,
@@ -46,6 +49,28 @@ func newBaseElement(elType string, elId string) *Base {
 	this.Config["key"] = MakeKey(elType, elId)
 	this.Config["active"] = "0"
 	return this
+}
+
+// parseBool converts supported textual and numeric boolean values to bool.
+// should never returns an error, returns `false` instead.
+func parseBool(value string) bool {
+	if value == "1" {
+		return true
+	}
+	if value == "0" {
+		return false
+	}
+
+	normalized := strings.ToLower(strings.TrimSpace(value))
+	switch normalized {
+	case "true", "yes", "on":
+		return true
+	case "false", "no", "off":
+		return false
+	}
+
+	numeric, err := strconv.ParseFloat(normalized, 64)
+	return err == nil && numeric > 0
 }
 
 func (e *Base) GetKey() string {
@@ -66,8 +91,8 @@ func (e *Base) Get(key string) string {
 	return ""
 }
 
-// Set stores a configuration or value for the element.
-// Returns true if the value was changed, false otherwise.
+// Set stores a configuration or value for a known key.
+// Returns true when the key exists, even if the stored value is unchanged.
 // This function will only change known configuration or value keys. Unknown keys will be ignored and return false.
 // The keys are case-sensitive and must be passed as lowercase.
 func (e *Base) Set(key, value string) bool {
@@ -92,11 +117,19 @@ func (e *Base) Set(key, value string) bool {
 	return false
 } // Set()
 
+// SetBool stores a boolean configuration or runtime value as "0" or "1".
+func (e *Base) SetBool(key string, value bool) bool {
+	if value {
+		return e.Set(key, "1")
+	}
+	return e.Set(key, "0")
+}
+
 func (e *Base) Start() {
 	slog.Debug("base.start", "element", e.GetKey())
 	// Base element does not have any specific start behavior.
+	e.SetBool("active", true)
 	e.isActive = true
-	e.Config["active"] = "1"
 }
 
 func (e *Base) Loop() bool {

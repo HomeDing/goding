@@ -21,6 +21,7 @@ import (
 	"github.com/HomeDing/goding/cmd/midi"
 	"github.com/HomeDing/goding/cmd/serve"
 	"github.com/HomeDing/goding/internal/config"
+	"github.com/HomeDing/goding/internal/elements"
 	"github.com/HomeDing/goding/internal/elements/registry"
 	"github.com/HomeDing/goding/internal/global"
 	"github.com/HomeDing/goding/internal/osd"
@@ -209,13 +210,19 @@ func main() {
 			slog.SetLogLoggerLevel(slog.LevelDebug)
 		}
 
+		deviceElement, err := elements.NewElement("device", "0")
+		if err == nil {
+			registry.Register(deviceElement)
+		}
+
 		config.Init()
-		_, err := config.Load()
+		_, err = config.Load()
 		if err != nil {
 			slog.Error("failed to load config", "err", err)
 		}
 		config.Storage.CreateElements()
 		registry.StartElements()
+		global.ConfigMode = false // configuration is now loaded and processed, stop changing Config values in elements
 
 		signal.Notify(quitChannel, syscall.SIGINT, syscall.SIGTERM)
 
