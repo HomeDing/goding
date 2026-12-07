@@ -101,8 +101,8 @@ func TestCreateElementsReusesExistingElement(t *testing.T) {
 	if configured != existing {
 		t.Fatal("expected CreateElements to reuse the existing device/0 instance")
 	}
-	if got := configured.Get("log"); got != "startup" {
-		t.Fatalf("configured log value = %q, want startup", got)
+	if got := configured.Get("log"); got != "" {
+		t.Fatalf("log action must not be stored in Config or Values, got %q", got)
 	}
 }
 

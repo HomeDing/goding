@@ -9,8 +9,8 @@ package elements
 
 import "testing"
 
-func TestNewOutputElement(t *testing.T) {
-	output := NewOutputElement("speaker").(*Output)
+func TestNewOutputFactory(t *testing.T) {
+	output := NewOutputFactory("speaker").(*Output)
 
 	if got, want := output.GetKey(), "output/speaker"; got != want {
 		t.Fatalf("GetKey() = %q, want %q", got, want)
@@ -30,7 +30,7 @@ func TestNewOutputElement(t *testing.T) {
 }
 
 func TestOutputSetNormalizesBooleans(t *testing.T) {
-	output := NewOutputElement("speaker").(*Output)
+	output := NewOutputFactory("speaker").(*Output)
 
 	if !output.Set("device", "Studio Speakers") {
 		t.Fatal("expected device config to be accepted")

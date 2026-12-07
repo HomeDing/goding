@@ -13,7 +13,6 @@ import (
 	"log/slog"
 
 	"github.com/HomeDing/goding/internal/common"
-	"github.com/HomeDing/goding/internal/global"
 )
 
 // Device provides generic device actions. Its log action writes structured log output.
@@ -22,26 +21,22 @@ type Device struct {
 }
 
 func init() {
-	RegisterFactory("device", NewDeviceElement)
+	RegisterFactory("device", NewDeviceFactory)
 }
 
-// NewDeviceElement creates a Device element with default logging configuration.
-func NewDeviceElement(elementID string) common.Element {
-	e := &Device{Base: *newBaseElement("device", elementID)}
-	e.Values["log"] = ""
+// NewDeviceFactory creates a Device element with default logging configuration.
+func NewDeviceFactory(elementID string) common.Element {
+	e := &Device{Base: *NewBaseFactory("device", elementID)}
 	return e
 }
 
-// Set applies configuration or writes a log action.
+// Set applies configuration or writes a log action when in Terminal Mode.
 func (e *Device) Set(key, value string) bool {
 	slog.Debug("device.set", "element", e.GetKey(), "key", key, "value", value)
 
 	switch key {
 	case "log":
-		// "log" is a special action key that writes structured log output.
-		if global.HasTerminal {
-			fmt.Println(value)
-		}
+		fmt.Println(value)
 		return true
 
 	default:

@@ -41,8 +41,8 @@ func TestRegisteredElementFactories(t *testing.T) {
 	}
 }
 
-func TestNewVolumeElement(t *testing.T) {
-	volume := NewVolumeElement("speaker1").(*Volume)
+func TestNewVolumeFactory(t *testing.T) {
+	volume := NewVolumeFactory("speaker1").(*Volume)
 
 	if got := volume.GetKey(); got != "volume/speaker1" {
 		t.Fatalf("expected key to be %q, got %q", "volume/speaker1", got)
@@ -66,7 +66,7 @@ func TestNewVolumeElement(t *testing.T) {
 }
 
 func TestVolumeElementSet(t *testing.T) {
-	volume := NewVolumeElement("speaker2").(*Volume)
+	volume := NewVolumeFactory("speaker2").(*Volume)
 
 	if ok := volume.Set("value", "75"); !ok {
 		t.Fatal("expected Set to return true when changing value")
@@ -103,7 +103,7 @@ func TestVolumeElementSet(t *testing.T) {
 }
 
 func TestEndpointIdentifiers(t *testing.T) {
-	volume := NewVolumeElement("test02").(*Volume)
+	volume := NewVolumeFactory("test02").(*Volume)
 
 	if ok := volume.Set("endpoint", "out:con"); !ok {
 		t.Fatal("expected out:con to be usable as endpoint identifier")
@@ -124,7 +124,7 @@ func TestEndpointIdentifiers(t *testing.T) {
 }
 
 func TestVolumeElementLoopAndState(t *testing.T) {
-	volume := NewVolumeElement("speaker1").(*Volume)
+	volume := NewVolumeFactory("speaker1").(*Volume)
 
 	if got := volume.Loop(); got {
 		t.Fatalf("expected Loop to return false, got %v", got)
@@ -137,7 +137,7 @@ func TestVolumeElementLoopAndState(t *testing.T) {
 }
 
 func TestVolumeElementRejectsInvalidValue(t *testing.T) {
-	volume := NewVolumeElement("speaker1").(*Volume)
+	volume := NewVolumeFactory("speaker1").(*Volume)
 
 	if ok := volume.Set("value", "not-a-number"); ok {
 		t.Fatal("expected Set to reject invalid numeric values")

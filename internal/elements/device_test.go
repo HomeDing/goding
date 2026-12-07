@@ -13,19 +13,16 @@ import (
 	"testing"
 )
 
-func TestNewDeviceElement(t *testing.T) {
-	device := NewDeviceElement("0").(*Device)
+func TestNewDeviceFactory(t *testing.T) {
+	device := NewDeviceFactory("0").(*Device)
 
 	if got, want := device.GetKey(), "device/0"; got != want {
 		t.Fatalf("GetKey() = %q, want %q", got, want)
 	}
-	if got := device.Values["log"]; got != "" {
-		t.Fatalf("log = %q, want empty", got)
-	}
 }
 
 func TestDeviceSet(t *testing.T) {
-	device := NewDeviceElement("console").(*Device)
+	device := NewDeviceFactory("console").(*Device)
 
 	oldStdout := os.Stdout
 	readPipe, writePipe, err := os.Pipe()
@@ -51,8 +48,11 @@ func TestDeviceSet(t *testing.T) {
 	if got, want := string(output), "level:high\nanything\n"; got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
 	}
-	if got, want := device.Values["log"], "anything"; got != want {
-		t.Fatalf("logged message = %q, want %q", got, want)
+	if _, exists := device.Config["log"]; exists {
+		t.Fatal("log action must not be persisted in Config")
+	}
+	if _, exists := device.Values["log"]; exists {
+		t.Fatal("log action must not be persisted in Values")
 	}
 	if device.Set("unknown", "value") {
 		t.Fatal("expected unknown key to be rejected")

@@ -32,10 +32,10 @@ type Volume struct {
 // init registers the Volume element type with the element factory.
 // init() is called by the go runtime before main() and before any other package-level variables are initialized.
 func init() {
-	RegisterFactory("volume", NewVolumeElement)
+	RegisterFactory("volume", NewVolumeFactory)
 } // init()
 
-// NewVolumeElement creates a Volume element with its default configuration values.
+// NewVolumeFactory creates a Volume element with its default configuration values.
 //
 // The endpoint to be controlled is defined by the "endpoint" parameter (default out:con)
 // as a string with colon separated elements (no space) like:
@@ -46,8 +46,8 @@ func init() {
 // "out[put]:com[munication]" -- the current output device for voice communications.
 // "out[put]:mul[timedia]" -- the current output device for Music, movies, narration, and live music recording.
 // "in[put]:..."
-func NewVolumeElement(elementId string) common.Element {
-	v := &Volume{Base: *newBaseElement("volume", elementId)}
+func NewVolumeFactory(elementId string) common.Element {
+	v := &Volume{Base: *NewBaseFactory("volume", elementId)}
 
 	// set initial / default configuration parameters
 	v.Config["min"] = "0"
@@ -64,7 +64,7 @@ func NewVolumeElement(elementId string) common.Element {
 	v.et, v.epName = audio.ParseEndpoint(v.Config["endpoint"])
 
 	return v
-} // NewVolumeElement()
+} // NewVolumeFactory()
 
 // ===== private functions =====
 

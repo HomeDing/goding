@@ -24,12 +24,12 @@ type Output struct {
 
 // register this element with the factory function for creating new instances.
 func init() {
-	RegisterFactory("output", NewOutputElement)
+	RegisterFactory("output", NewOutputFactory)
 }
 
-// NewOutputElement creates an Output element with its default configuration.
-func NewOutputElement(elementID string) common.Element {
-	e := &Output{Base: *newBaseElement("output", elementID)}
+// NewOutputFactory creates an Output element with its default configuration.
+func NewOutputFactory(elementID string) common.Element {
+	e := &Output{Base: *NewBaseFactory("output", elementID)}
 
 	e.Config["device"] = ""   // "device" is the name of the output device to be controlled, e.g., "Speakers (Realtek(R) Audio)"
 	e.Values["default"] = "0" // "default" is a boolean indicating whether this output device should be the default output device (1) or not (0)

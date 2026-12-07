@@ -28,7 +28,7 @@ have a unified interface to the outer world but differ in the inner implementati
 
 All Elements share a common interface to support the life cycle:
 
-* creating new elements is done by a factory function like `NewOutputElement` to create
+* creating new elements is done by a factory function like `NewOutputFactory` to create
   a new Output element. The factory functions are registered in the central factory se
   elements can be created by naming the element: `elements.NewElement(name, id)`.
 * Elements are configured by setting properties using the `Set()` method.
@@ -102,7 +102,7 @@ The constructor initializes `Config["key"]` to the element key and `Config["acti
 
 | Function                       | Description                                                                                 |
 | ------------------------------ | ------------------------------------------------------------------------------------------- |
-| `NewBaseElement(elType, elId)` | Creates a Base element and returns it as a `common.Element`.                                |
+| `NewBaseFactory(elType, elId)` | Creates a `*Base` element for an element factory to embed.                                |
 | `(*Base).GetKey()`             | Returns the element key in `<type>/<id>` form.                                              |
 | `(*Base).IsActive()`           | Reports whether `Start` has activated the element.                                          |
 | `(*Base).Get(key)`             | Returns the value from `Config` or from `Values`. Returns an empty string for unknown keys. |
@@ -126,3 +126,39 @@ value. Setting a runtime `Values` key does not produce that log.
 
 `State` returns the underlying `Values` map, not a copy. Changes made to that map also
 change the element's runtime values.
+
+
+## Element Factory
+
+Every element type provides a factory function named `New<Type>Factory`, where `<Type>`
+uses the element name in PascalCase. The factory receives the element ID and returns a
+registered `common.Element` implementation.
+
+Examples:
+
+- `NewBaseFactory(elType, elId)` creates the shared Base implementation.
+- `NewDeviceFactory(elementID)` creates a Device element.
+- `NewMidiFactory(elementID)` creates a Midi element.
+- `NewOutputFactory(elementID)` creates an Output element.
+- `NewVolumeFactory(elementID)` creates a Volume element.
+
+A factory initializes every known Config and Values key, embeds `NewBaseFactory`, and
+registers itself during package initialization:
+
+```go
+func NewVolumeFactory(elementID string) common.Element {
+	volume := &Volume{Base: *NewBaseFactory("volume", elementID)}
+	volume.Config["min"] = "0"
+	volume.Config["max"] = "100"
+	volume.Config["endpoint"] = "out:con"
+	volume.Values["value"] = "50"
+	return volume
+}
+
+func init() {
+	RegisterFactory("volume", NewVolumeFactory)
+}
+```
+
+The factory registry uses the lowercase element type name. `NewElement(typeName, id)` looks
+up that name and invokes the matching factory.

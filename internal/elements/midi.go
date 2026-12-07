@@ -24,20 +24,20 @@ type Midi struct {
 // init registers the Midi element type with the element factory.
 // init() is called by the go runtime before main() and before any other package-level variables are initialized.
 func init() {
-	RegisterFactory("midi", NewMidiElement)
+	RegisterFactory("midi", NewMidiFactory)
 } // init()
 
-// NewMidiElement creates a Midi element with its default configuration values.
-func NewMidiElement(elementId string) common.Element {
+// NewMidiFactory creates a Midi element with its default configuration values.
+func NewMidiFactory(elementId string) common.Element {
 	v := &Midi{
-		Base: *newBaseElement("midi", elementId)}
+		Base: *NewBaseFactory("midi", elementId)}
 
 	// set initial configuration parameters
 	v.Config["message"] = ""
 	v.Config["onmessage"] = ""
 
 	return v
-} // NewMidiElement()
+} // NewMidiFactory()
 
 // Set overrides the base element setter to validate midi receiver specific values
 // and apply them to the system.

@@ -9,8 +9,8 @@ package elements
 
 import "testing"
 
-func TestNewBaseElementInitializesDefaults(t *testing.T) {
-	el := NewBaseElement("lamp", "kitchen").(*Base)
+func TestNewBaseFactoryInitializesDefaults(t *testing.T) {
+	el := NewBaseFactory("lamp", "kitchen")
 
 	if got := el.GetKey(); got != "lamp/kitchen" {
 		t.Fatalf("expected key %q, got %q", "lamp/kitchen", got)
@@ -31,7 +31,7 @@ func TestNewBaseElementInitializesDefaults(t *testing.T) {
 }
 
 func TestBaseElementSetTracksKnownKeys(t *testing.T) {
-	el := NewBaseElement("lamp", "office").(*Base)
+	el := NewBaseFactory("lamp", "office")
 	el.Config["name"] = "initial"
 
 	if ok := el.Set("name", "desk"); !ok {
@@ -57,7 +57,7 @@ func TestBaseElementSetTracksKnownKeys(t *testing.T) {
 }
 
 func TestBaseElementRejectsUnknownKeys(t *testing.T) {
-	el := NewBaseElement("lamp", "hall").(*Base)
+	el := NewBaseFactory("lamp", "hall")
 
 	if ok := el.Set("unknown", "value"); ok {
 		t.Fatal("expected Set to return false for unknown keys")
@@ -99,7 +99,7 @@ func TestParseBool(t *testing.T) {
 }
 
 func TestBaseElementSetBoolStoresConfigAndValue(t *testing.T) {
-	el := NewBaseElement("lamp", "boolean").(*Base)
+	el := NewBaseFactory("lamp", "boolean")
 	el.Config["enabled"] = "0"
 	el.Values["running"] = "0"
 

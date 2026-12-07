@@ -11,8 +11,6 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
-
-	"github.com/HomeDing/goding/internal/common"
 )
 
 // Base provides the common behaviors shared by element implementations.
@@ -33,12 +31,8 @@ type Base struct {
 	Values map[string]string
 }
 
-func NewBaseElement(elType string, elId string) common.Element {
-	return newBaseElement(elType, elId)
-}
-
-// factory function for creating a new Base element. This is used by the element registry to create new instances.
-func newBaseElement(elType string, elId string) *Base {
+// NewBaseFactory creates a new Base element for use by element factory functions.
+func NewBaseFactory(elType string, elId string) *Base {
 	this := &Base{
 		elementType: elType,
 		elementID:   elId,
