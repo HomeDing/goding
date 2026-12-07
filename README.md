@@ -1,10 +1,37 @@
-# goDing -  Using Windows as a HomeDing device
+# Remote Control of your Windows based Machine
 
-HomeDing is a lightweight network‑communication protocol definition for devices that expose a small, self‑contained web server.
+This application enables using dedicated Hardware to control and adjust various
+Windows settings.
 
-Instead of relying on cloud platforms or heavy protocols, HomeDing uses REST+JSON APIs and a simple action‑based messaging model to let devices communicate with each other over your local WiFi network.
+The supported types of devices are:
 
-This enables building an eco system of multiple devices that can run independently without the need on any central server.
+* Use a MIDI Controller with knobs and pads using the MIDI protocol
+* Use a Arduino board with buttons or rotary encoders
+* Use a Browser to see and control the current settings and values.
+
+What you can control:
+
+* Volume of a input or output device.
+* Volume of the sound from an application to a output device.
+* Mute/Un-Mute the input or output device.
+* Switch output to a specific output device using a MIDI Controller.
+* more to come...
+
+The configuration of the application is given by a configuration file.  A visual
+configuration is in the plan.
+
+The application can be integrated with any HomeDing based IoT device.
+
+
+## Build with Events and Actions over network
+
+This application can be reached over the network.  Devices that want to change any
+values can also use the local network with a lightweight http protocol and a simple
+action‑based messaging model to connect and control.
+
+No cloud platforms involved.
+
+This enables building a local eco system of multiple devices that can run independently without the need on any central server.
 
 There are multiple implementations available supporting the communication:
 
@@ -18,16 +45,11 @@ There are multiple implementations available supporting the communication:
 * A Go language based implementation to enable a Windows based PC or Laptop to act as a device
   that can be found in the project [Github HomeDing/GoDing project](https://github.com/HomeDing/GoDing) (This project).
 
+
 ## Status and Plan
 
 GoDing is still an experimental HomeDing device implementation.
 
-Current focus is on building the project structure by implementing
-
-* a web server for static files and REST services
-* a midi receiver (sensor)
-* a volume controller (actor)
-* the action queuing and dispatching implementation.
 
 
 ## One application for multiple types services

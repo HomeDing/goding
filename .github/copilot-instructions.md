@@ -44,8 +44,8 @@ the package statement.
 All statements that are longer than 4 lines and wrappend by brackets should have a
 closing comment after the closing bracket mentioning the statement like
 
-- `} // for` or 
-- `} // if`.
+* `} // for` or
+* `} // if`.
 
 Optional the closing comment can include the condition or var used in the statement.
 
@@ -58,6 +58,10 @@ For if statements the closing bracket will be the closing bracket of the `else` 
   else statements.  
   Instead the if clause should be reversed so the short statement comes first and the
   else statement can be read in sight if the if clause.
+
+* Setting a `Config` key after an element has started is a lifecycle error and must emit
+  an error-level log using `slog.Error`. If functionality needs a value to change at
+  runtime, model and store it as a `Values` entry instead of mutating configuration.
 
 * All sourcecode files must have a "End" comment like as the last non-empty line like:
 
@@ -94,9 +98,9 @@ Any other output must be written using the `fmt` package.
 * Help() -- print a brief help message to output
 * ParseArguments(args []string) -- parse the given arguments for configuration
 * Run() -- run the command
-  - When using no background Goroutine, ignore the WaitGroup parameter andjust do what
+  * When using no background Goroutine, ignore the WaitGroup parameter andjust do what
     needs to be done.
-  - When using a background Goroutine, set the local state to "started", call Add() on
+  * When using a background Goroutine, set the local state to "started", call Add() on
     the Waitgroup and then start the go Goroutine, stop when signalled to stop by the local control channel
     and call Done() on the Waitgroup
 * Stop() -- signal a stop command to the local control channel.
@@ -165,8 +169,8 @@ All command implementations in the `/cmd` folder are implementing the following 
 * Run() -- run the command once or start a goroutine to run a service.
 * Stop() -- run the command once or start a goroutine to run a service.
 
-To handle running of multiple goroutines the Run function has a 
-sync.WaitGroup parameter that must be used to signal the running background process. 
+To handle running of multiple goroutines the Run function has a
+sync.WaitGroup parameter that must be used to signal the running background process.
 
 func Run(wg *sync.WaitGroup) error {
 

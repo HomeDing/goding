@@ -11,6 +11,8 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+
+	"github.com/HomeDing/goding/internal/global"
 )
 
 // MakeKey generates a unique key for an element based on its type and ID.
@@ -96,9 +98,9 @@ func (e *Base) Get(key string) string {
 // The keys are case-sensitive and must be passed as lowercase.
 func (e *Base) Set(key, value string) bool {
 	if oldValue, ok := e.Config[key]; ok {
-
-		if e.isActive {
-			slog.Error("Setting parameter after activation:", "key", key, "value", value)
+		if !global.ConfigMode {
+			slog.Error("config change rejected after startup", "element", e.GetKey(), "key", key, "value", value)
+			return true
 		}
 
 		if value != oldValue {

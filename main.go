@@ -142,7 +142,7 @@ func initTray() *systray.SystemTray {
 		SetTooltip("GoDing!").
 		SetMenu(menu).
 		OnClick(func() {
-			openBrowser("index.htm")
+			openBrowser("goding-index.htm")
 		})
 	tray.Show()
 	return tray

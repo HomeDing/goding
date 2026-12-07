@@ -7,7 +7,11 @@
 
 package elements
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/HomeDing/goding/internal/global"
+)
 
 func TestNewBaseFactoryInitializesDefaults(t *testing.T) {
 	el := NewBaseFactory("lamp", "kitchen")
@@ -65,6 +69,30 @@ func TestBaseElementRejectsUnknownKeys(t *testing.T) {
 
 	if got := el.Get("unknown"); got != "" {
 		t.Fatalf("expected Get to return empty string for unknown key, got %q", got)
+	}
+}
+
+func TestBaseSetRejectsConfigChangesAfterConfigMode(t *testing.T) {
+	previousConfigMode := global.ConfigMode
+	global.ConfigMode = true
+	defer func() { global.ConfigMode = previousConfigMode }()
+
+	element := NewBaseFactory("lamp", "config-lock")
+	element.Config["name"] = "initial"
+	element.Values["status"] = "off"
+	global.ConfigMode = false
+
+	if !element.Set("name", "changed") {
+		t.Fatal("expected known Config key to remain recognized")
+	}
+	if got := element.Config["name"]; got != "initial" {
+		t.Fatalf("Config value changed after config mode: got %q, want initial", got)
+	}
+	if !element.Set("status", "on") {
+		t.Fatal("expected runtime Value key to remain writable")
+	}
+	if got := element.Values["status"]; got != "on" {
+		t.Fatalf("runtime Value = %q, want on", got)
 	}
 }
 
