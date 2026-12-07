@@ -349,7 +349,18 @@ func FindDevice(ept EndpointType, match string) (*DeviceInfo, error) {
 		return nil, err
 	}
 
-	match = strings.ToLower(match)
+	match = strings.ToLower(strings.TrimSpace(match))
+
+	// enable special names to resolve each Windows default role.
+	switch {
+	case len(match) >= 3 && strings.HasPrefix("console", match):
+		return GetDefaultDeviceForRole(ept, RoleConsole)
+	case len(match) >= 3 && strings.HasPrefix("communication", match):
+		return GetDefaultDeviceForRole(ept, RoleCommunications)
+	case len(match) >= 3 && strings.HasPrefix("multimedia", match):
+		return GetDefaultDeviceForRole(ept, RoleMultimedia)
+	}
+
 	devices, err := ListDevices(ept)
 	if err != nil {
 		return nil, err

@@ -20,6 +20,7 @@ import (
 	"github.com/HomeDing/goding/cmd/list"
 	"github.com/HomeDing/goding/cmd/midi"
 	"github.com/HomeDing/goding/cmd/serve"
+	"github.com/HomeDing/goding/internal/audio"
 	"github.com/HomeDing/goding/internal/config"
 	"github.com/HomeDing/goding/internal/elements"
 	"github.com/HomeDing/goding/internal/elements/registry"
@@ -201,6 +202,13 @@ func main() {
 		return
 	}
 
+	stopDeviceWatch := func() {}
+	if stop, err := audio.StartDeviceWatch(); err != nil {
+		slog.Warn("failed to register Core Audio endpoint notifications", "error", err)
+	} else {
+		stopDeviceWatch = stop
+	}
+
 	for _, command := range commands {
 		if command.name == "serve" {
 			if err := serve.Run(&activeCommands); err != nil {
@@ -251,6 +259,7 @@ func main() {
 		help.Stop()
 		serve.Stop()
 		midi.Stop()
+		stopDeviceWatch()
 		// And then stop the main window event loop.
 		tray.Remove()
 		global.Display.Destroy(false)

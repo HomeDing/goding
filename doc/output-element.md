@@ -17,7 +17,7 @@ Boolean values are stored as `"0"` or `"1"`. The parser accepts positive numeric
 
 ## Audio behavior
 
-When the element starts, it looks up the first active output device whose friendly name contains `device`, ignoring case. The match is cached until the `device` configuration changes. If no device name is configured or no match is found, the element logs a warning and cannot apply default or mute changes.
+When the element starts, it looks up the first active output device whose friendly name contains `device`, ignoring case. The match is cached until the `device` configuration changes or a device-change notification invalidates it. The next volume, default-device, or mute operation then looks the device up again. If no device name is configured or no match is found, the element logs a warning and cannot apply default, volume, or mute changes.
 
 Setting `default` to true invokes the Windows audio policy interface to make the selected device the default for the Console, Multimedia, and Communications roles. After attempting that operation, the `default` value is reset to `"0"`, so it acts as a trigger rather than a persistent status indicator.
 

@@ -61,10 +61,12 @@ func Init() {
 	}
 
 	configFile := filepath.Join(Folder, "config.json")
-	file, err := os.OpenFile(configFile, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+	slog.Info("config", "file", configFile)
+
+	file, err := os.OpenFile(configFile, os.O_RDONLY, 0644)
 	if err != nil {
 		if !os.IsExist(err) {
-			slog.Error("failed to create config file", "file", configFile, "err", err)
+			slog.Error("failed to open config file", "file", configFile, "err", err)
 		}
 		return
 	}

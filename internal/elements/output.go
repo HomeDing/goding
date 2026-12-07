@@ -12,15 +12,19 @@ package elements
 import (
 	"log/slog"
 	"strconv"
+	"sync"
 
 	"github.com/HomeDing/goding/internal/audio"
 	"github.com/HomeDing/goding/internal/common"
+	"github.com/HomeDing/goding/internal/devicechange"
 )
 
 // Output selects and controls a Windows audio output device.
 type Output struct {
 	Base
-	device *audio.DeviceInfo
+	deviceMu        sync.Mutex
+	device          *audio.DeviceInfo
+	deviceWatchOnce sync.Once
 }
 
 // register this element with the factory function for creating new instances.
@@ -49,7 +53,9 @@ func (e *Output) Set(key, value string) bool {
 		if !e.Base.Set(key, value) {
 			return false
 		}
+		e.deviceMu.Lock()
 		e.device = nil
+		e.deviceMu.Unlock()
 		e.applyConfiguredState()
 		return true
 
@@ -92,6 +98,7 @@ func (e *Output) Set(key, value string) bool {
 // Start resolves the configured output device and applies any requested state.
 func (e *Output) Start() {
 	slog.Debug("output.start", "element", e.GetKey())
+	e.watchDeviceChanges()
 	e.Base.Start()
 	if volume, err := strconv.Atoi(e.Values["volume"]); err == nil {
 		if device := e.getDevice(); device != nil {
@@ -101,6 +108,19 @@ func (e *Output) Start() {
 		}
 	}
 	e.applyConfiguredState()
+}
+
+func (e *Output) watchDeviceChanges() {
+	e.deviceWatchOnce.Do(func() {
+		changes, _ := devicechange.Subscribe()
+		go func() {
+			for range changes {
+				e.deviceMu.Lock()
+				e.device = nil
+				e.deviceMu.Unlock()
+			}
+		}()
+	})
 }
 
 // Loop has no recurring work for an output device element.
@@ -121,6 +141,8 @@ func (e *Output) applyConfiguredState() {
 
 // getDevice resolves the configured output device and caches it for future use.
 func (e *Output) getDevice() *audio.DeviceInfo {
+	e.deviceMu.Lock()
+	defer e.deviceMu.Unlock()
 	if e.device != nil {
 		return e.device
 	}

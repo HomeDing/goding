@@ -11,9 +11,11 @@ package elements
 import (
 	"log/slog"
 	"strconv"
+	"sync"
 
 	"github.com/HomeDing/goding/internal/audio"
 	"github.com/HomeDing/goding/internal/common"
+	"github.com/HomeDing/goding/internal/devicechange"
 	"github.com/HomeDing/goding/internal/global"
 )
 
@@ -25,7 +27,9 @@ type Volume struct {
 	minimum, maximum, value int
 	et                      audio.EndpointType
 	epName                  string
+	deviceMu                sync.Mutex
 	device                  *audio.DeviceInfo
+	deviceWatchOnce         sync.Once
 	session                 *audio.SessionInfo
 }
 
@@ -68,11 +72,26 @@ func NewVolumeFactory(elementId string) common.Element {
 
 // ===== private functions =====
 
+func (e *Volume) watchDeviceChanges() {
+	e.deviceWatchOnce.Do(func() {
+		changes, _ := devicechange.Subscribe()
+		go func() {
+			for range changes {
+				e.deviceMu.Lock()
+				e.device = nil
+				e.deviceMu.Unlock()
+			}
+		}()
+	})
+}
+
 // Get the deviceInfo when controlling a input or output device
 func (e *Volume) getDeviceInfo() *audio.DeviceInfo {
 	if e.et != audio.Input && e.et != audio.Output {
 		return nil
 	}
+	e.deviceMu.Lock()
+	defer e.deviceMu.Unlock()
 
 	var role audio.EndpointRole
 	switch e.epName {
@@ -178,7 +197,9 @@ func (e *Volume) Set(key, value string) bool {
 		case "endpoint":
 			e.et, e.epName = audio.ParseEndpoint(value)
 			e.Config["endpoint"] = e.et.String() + ":" + e.epName
+			e.deviceMu.Lock()
 			e.device = nil
+			e.deviceMu.Unlock()
 			e.session = nil
 			if e.et == audio.Unknown {
 				return false
@@ -201,6 +222,7 @@ func (e *Volume) Start() {
 		return
 	}
 
+	e.watchDeviceChanges()
 	e.Base.Start()
 
 	e.value = e.getVolume()

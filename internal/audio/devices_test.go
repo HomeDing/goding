@@ -87,6 +87,34 @@ func TestSetDefaultDevice(t *testing.T) {
 	defaultDevice.SetDefault()
 }
 
+func TestFindSpecialDeviceNames(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		role EndpointRole
+	}{
+		{name: "console", role: RoleConsole},
+		{name: "communication", role: RoleCommunications},
+		{name: "multimedia", role: RoleMultimedia},
+		{name: "cons", role: RoleConsole},
+		{name: "comm", role: RoleCommunications},
+		{name: "mult", role: RoleMultimedia},
+	} {
+		device, err := FindDevice(Output, test.name)
+		if err != nil {
+			t.Logf("FindDevice(Output, %q) unavailable: %v", test.name, err)
+			continue
+		}
+		want, err := GetDefaultDeviceForRole(Output, test.role)
+		if err != nil {
+			t.Logf("GetDefaultDeviceForRole(%v) unavailable: %v", test.role, err)
+			continue
+		}
+		if device.ID != want.ID {
+			t.Errorf("FindDevice(Output, %q) ID = %q, want %q", test.name, device.ID, want.ID)
+		}
+	}
+}
+
 func TestFindDevice(t *testing.T) {
 	// var device *DeviceInfo
 	var err error

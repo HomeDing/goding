@@ -8,17 +8,28 @@ procedure handles `WM_DEVICECHANGE` and, for `DBT_DEVNODES_CHANGED`, calls
 removed. The notification is system-wide; it does not identify a MIDI device, and the
 application does not register a separate device-interface notification filter.
 
-## Sharing notifications
+## Audio endpoint changes
 
-The `internal/devicechange` package provides a shared subscription hub. A component
-calls `devicechange.Subscribe()` to receive a buffered channel and an unsubscribe
-function. `Notify()` sends a non-blocking signal to each current subscriber. The buffer
-has capacity one, so multiple changes that arrive before a subscriber handles them are
-coalesced into one rescan.
+The audio package also starts a Windows Core Audio watcher from `main`. It registers an
+`IMMNotificationClient` with the `IMMDeviceEnumerator` and receives callbacks for default
+endpoint changes, device additions/removals, state changes, and endpoint property changes.
+Each callback calls `devicechange.Notify()` so interested code can refresh cached endpoint
+references. These callbacks can reflect hardware events or software-initiated changes,
+such as changing the default endpoint. The watcher runs on a COM-initialized,
+OS-thread-locked goroutine and is unregistered during application shutdown.
 
-The hub only distributes change signals. It does not enumerate devices, filter for MIDI,
-or open device handles. Keeping the notification handler lightweight also lets the
-Windows window procedure return promptly.
+## Notification contract
+
+`internal/devicechange` deliberately sends only an empty, coalesced signal. It does not
+identify which device changed, what changed, or whether the change was hardware- or
+software-initiated. Treat it as a hint that cached assumptions may be stale; each
+subscriber must re-enumerate or otherwise validate the state it cares about. Subscriptions
+are buffered with capacity one, so bursts of changes may be coalesced into one rescan.
+
+`Volume` and `Output` each subscribe when started. A small goroutine waits for device-change
+hints and clears that element's cached `DeviceInfo`. On its next volume or mute operation,
+the element resolves the device again. Role endpoints such as `out:con`, `out:com`, and
+`out:mul` query the current Windows default for their respective role on each operation.
 
 ## MIDI device discovery
 

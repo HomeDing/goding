@@ -5,7 +5,8 @@
 // This work is licensed under a BSD style license.
 // See <https://github.com/HomeDing/goding/blob/main/LICENSE> for details.
 
-// Package devicechange distributes system device-change notifications.
+// Package devicechange broadcasts a payload-free hint when any device may have
+// changed. Subscribers are responsible for revalidating their own device state.
 package devicechange
 
 import "sync"
@@ -18,8 +19,10 @@ var subscribers = struct {
 	chans: make(map[uint64]chan struct{}),
 }
 
-// Subscribe registers for device-change notifications. The returned function
-// removes the subscription; notifications may be coalesced.
+// Subscribe registers for payload-free device-change hints. A notification does
+// not identify the device or whether the change was hardware- or software-driven;
+// subscribers should re-enumerate or otherwise validate any cached state. The
+// returned function removes the subscription; notifications may be coalesced.
 func Subscribe() (<-chan struct{}, func()) {
 	subscribers.Lock()
 	subscribers.nextID++
@@ -35,7 +38,8 @@ func Subscribe() (<-chan struct{}, func()) {
 	}
 }
 
-// Notify broadcasts a device-change notification to current subscribers.
+// Notify broadcasts a payload-free hint that some device state may have changed.
+// It does not carry the device identity, change type, or change origin.
 func Notify() {
 	subscribers.Lock()
 	channels := make([]chan struct{}, 0, len(subscribers.chans))

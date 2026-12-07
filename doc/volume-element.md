@@ -34,7 +34,7 @@ An endpoint is written as a type and name separated by a colon. The parser also 
 
 The role names may be written in full: `console`, `communication`, and `multimedia` normalize to `con`, `com`, and `mul`. The endpoint type accepts prefixes such as `out`/`output` and `in`/`input`. `out:main` and `out:console` also select the Console role. Application session names are matched case-insensitively as substrings.
 
-Role-based endpoints are resolved from Windows' current default device each time volume is read or changed; they are not cached. A named device or application session selects the first matching name.
+Role-based endpoints are resolved from Windows' current default device each time volume is read or changed; they are not cached. A named device selects the first matching name and is cached until an endpoint configuration change or device-change notification invalidates it. Application sessions are looked up when changed.
 
 ## Example
 
