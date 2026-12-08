@@ -11,7 +11,7 @@ audio, MIDI input, and structured output through local actions.
 | `midi`     | Configure incoming MIDI message to actions.                             | [MIDI Element](midi-element.md)     |
 | `output`   | Control output devices like speakers, headphones.                       | [Output Element](output-element.md) |
 | `input`    | Control output devices like microphones or line-in |
-| `keyboard` | simulate keyboard key strokes                                           |
+| `keyboard` | Simulate keyboard key sequences.                                       | [Keyboard Element](keyboard-element.md) |
 | `volume`   | Controls volume for output/input devices or application audio sessions. | [Volume Element](volume-element.md) |
 
 All elements share the same implementation pattern and lifecycle methods described in the [Elements Implementation](elements.md).

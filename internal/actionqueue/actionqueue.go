@@ -20,6 +20,7 @@ import (
 	"sync"
 
 	"github.com/HomeDing/goding/internal/elements/registry"
+	"github.com/HomeDing/goding/internal/global"
 )
 
 // Package-level internal state for the action queue.
@@ -66,6 +67,9 @@ func Add(action string) {
 // The target is the portion before '?', so parameter changes do not create
 // additional pending actions for the same element. It then schedules dispatch.
 func AddOnce(action string) {
+	if global.VerboseFlag {
+		slog.Info("AddOnce", "action", action)
+	}
 	target := actionTarget(action)
 
 	mu.Lock()

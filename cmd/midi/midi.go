@@ -126,15 +126,17 @@ func listen(quitChan chan bool, wg *sync.WaitGroup) error {
 
 	err := midiDevices.ListenInputDevice(global.MidiDeviceName, quitChan, func(message midiDevices.Message) {
 		midiMsg := normalizeMidiMessage(message.String())
+		if global.VerboseFlag {
+			slog.Info("midi.message", "message", midiMsg, "value", message.Value)
+		}
+
 		action := actionsRegistry[midiMsg]
 		if len(action) > 0 {
-			slog.Info("midi.action", "message", midiMsg, "value", message.Value, "action", action)
 			action = strings.ReplaceAll(action, "$v", strconv.Itoa(int(message.Value)))
 			actionQueue.AddOnce(action)
 			return
 		}
 
-		slog.Info("midi.action", "message", midiMsg, "value", message.Value)
 	})
 	if err != nil {
 		slog.Error("midi.listen", "error", err)

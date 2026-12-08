@@ -17,6 +17,7 @@ import (
 	"github.com/HomeDing/goding/internal/audio"
 	"github.com/HomeDing/goding/internal/common"
 	"github.com/HomeDing/goding/internal/devicechange"
+	"github.com/HomeDing/goding/internal/global"
 )
 
 // Output selects and controls a Windows audio output device.
@@ -36,8 +37,9 @@ func init() {
 func NewOutputFactory(elementID string) common.Element {
 	e := &Output{Base: *NewBaseFactory("output", elementID)}
 
-	e.Config["device"] = "" // "device" is the name of the output device to be controlled, e.g., "Speakers (Realtek(R) Audio)"
-	e.Values["volume"] = "50"
+	e.Config["device"] = ""   // "device" is the name of the output device to be controlled, e.g., "Speakers (Realtek(R) Audio)"
+	e.Config["osd"] = "1"     // "osd" is a boolean indicating whether to show on-screen display (1) or not (0)
+	e.Values["volume"] = "50" // initial volume level (0-100)
 	e.Values["default"] = "0" // "default" is a boolean indicating whether this output device should be the default output device (1) or not (0)
 	e.Values["mute"] = "0"    // "mute" is a boolean indicating whether this output device should be muted (1) or not (0)
 
@@ -77,6 +79,12 @@ func (e *Output) Set(key, value string) bool {
 			if device := e.getDevice(); device != nil {
 				if err := device.SetVolume(volume); err != nil {
 					slog.Warn("failed to set output device volume", "element", e.GetKey(), "device", device.Name, "volume", volume, "error", err)
+
+				} else if e.Config["osd"] == "1" {
+					global.Display.SetHeading(device.Name)
+					global.Display.SetProgress(int32(volume))
+					global.Display.SetMessage(strconv.Itoa(volume) + "%")
+
 				}
 			}
 		}

@@ -36,7 +36,7 @@ func TestRegisteredElementFactories(t *testing.T) {
 		t.Fatal("NewElement() expected an error for an unregistered type")
 	}
 
-	if got, want := FactoryNames(), []string{"device", "midi", "output", "volume"}; !reflect.DeepEqual(got, want) {
+	if got, want := FactoryNames(), []string{"device", "keyboard", "midi", "output", "volume"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("FactoryNames() = %v, want %v", got, want)
 	}
 }
