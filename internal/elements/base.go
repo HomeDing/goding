@@ -48,7 +48,7 @@ func NewBaseFactory(elType string, elId string) *Base {
 		Values:      map[string]string{},
 	}
 	this.Config["key"] = MakeKey(elType, elId)
-	this.Config["active"] = "0"
+	this.Values["active"] = "0"
 	return this
 }
 
@@ -97,6 +97,16 @@ func (e *Base) Get(key string) string {
 // This function will only change known configuration or value keys. Unknown keys will be ignored and return false.
 // The keys are case-sensitive and must be passed as lowercase.
 func (e *Base) Set(key, value string) bool {
+	switch key {
+	case "start":
+		e.Start()
+		return true
+
+	case "stop":
+		e.Stop()
+		return true
+	}
+
 	if oldValue, ok := e.Config[key]; ok {
 		if !global.ConfigMode {
 			slog.Error("config change rejected after startup", "element", e.GetKey(), "key", key, "value", value)
@@ -129,8 +139,14 @@ func (e *Base) SetBool(key string, value bool) bool {
 func (e *Base) Start() {
 	slog.Debug("base.start", "element", e.GetKey())
 	// Base element does not have any specific start behavior.
-	e.SetBool("active", true)
+	e.Values["active"] = "1"
 	e.isActive = true
+}
+
+func (e *Base) Stop() {
+	slog.Debug("base.stop", "element", e.GetKey())
+	e.Values["active"] = "0"
+	e.isActive = false
 }
 
 func (e *Base) Loop() bool {

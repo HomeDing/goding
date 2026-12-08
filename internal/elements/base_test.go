@@ -24,8 +24,8 @@ func TestNewBaseFactoryInitializesDefaults(t *testing.T) {
 		t.Fatalf("expected empty value for missing key, got %q", got)
 	}
 
-	if got := el.State(); len(got) != 0 {
-		t.Fatalf("expected empty state map, got %v", got)
+	if got := el.State()["active"]; got != "0" {
+		t.Fatalf("expected active state to be 0, got %q", got)
 	}
 
 	if got := el.Loop(); got {
@@ -69,6 +69,30 @@ func TestBaseElementRejectsUnknownKeys(t *testing.T) {
 
 	if got := el.Get("unknown"); got != "" {
 		t.Fatalf("expected Get to return empty string for unknown key, got %q", got)
+	}
+}
+
+func TestBaseElementSetHandlesLifecycleKeys(t *testing.T) {
+	el := NewBaseFactory("lamp", "lobby")
+
+	if ok := el.Set("start", "1"); !ok {
+		t.Fatal("expected Set to recognize the start key")
+	}
+	if !el.IsActive() {
+		t.Fatal("expected start to activate the element")
+	}
+	if got := el.Values["active"]; got != "1" {
+		t.Fatalf("expected active value to be 1, got %q", got)
+	}
+
+	if ok := el.Set("stop", "1"); !ok {
+		t.Fatal("expected Set to recognize the stop key")
+	}
+	if el.IsActive() {
+		t.Fatal("expected stop to deactivate the element")
+	}
+	if got := el.Values["active"]; got != "0" {
+		t.Fatalf("expected active value to be 0, got %q", got)
 	}
 }
 

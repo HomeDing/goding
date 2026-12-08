@@ -12,7 +12,8 @@ frontend assets. It uses only the Go standard library and structured logging via
   present.
 * API endpoint: GET /api/state (provided by api.HandleStatus).
 * Embedding support: frontend files can be embedded using Go's embed package for a
-  single-binary distribution.
+  single-binary distribution. This is planned; the current implementation serves files
+  from disk.
 * Verbose request logging middleware using internal/http/verbose.go and slog.
 * Implement a custom FileServer `GoDingFileServer` for securing against folder listings
   and delivery of restricted files.
@@ -108,6 +109,49 @@ like RESTful API calls are registered.
 
 ### Implement Serving Static Files
 
+Static files should be selected according to the startup mode:
+
+* Developer mode is initiated by passing the `serve` command, for example
+  `goding serve --folder ./web`. Parsing `serve` sets `global.DevFlag = true`.
+* Production mode starts from the configured application startup without the explicit
+  `serve` command and uses the files embedded in the executable.
+
+In developer mode, static files are read directly from the folder configured by
+`--folder`, defaulting to `global.WebFolder` (`./web`). `GoDingFileServer` resolves the
+folder to an absolute path, rejects unsafe paths, allows only `GET` and `HEAD`, and
+prevents directory listings and restricted file delivery. Reading from disk is useful
+during development because frontend changes are available without rebuilding GoDing.
+For example:
+
+```text
+goding serve --folder C:\Projects\goding\web --port 8088 --verbose
+```
+
+In production mode, `serve.Run()` should register a handler created from the embedded
+filesystem instead of `http.Dir(global.WebFolder)`. The two handler implementations can
+be selected explicitly:
+
+```go
+var webHandler http.Handler
+
+if global.DevFlag {
+	webHandler = GoDingFileServer(global.WebFolder)
+} else {
+	webSub, err := fs.Sub(embeddedWeb, "web")
+	if err != nil {
+		slog.Error("failed to open embedded web files", "error", err)
+		return err
+	}
+	webHandler = http.FileServer(http.FS(webSub))
+}
+
+mux.Handle("/", webHandler)
+```
+
+The embedded branch must not access `global.WebFolder`; a binary started in production
+contains all required frontend files. The developer branch must use
+`GoDingFileServer(global.WebFolder)` and therefore requires the folder on disk.
+
 The web server is not returning file content in all cases for security reasons.
 
 * The folder containing the static files is per default `/web`and can be changed by
@@ -116,6 +160,35 @@ The web server is not returning file content in all cases for security reasons.
 * Request with the following substrings are denied: `..`, `:`
 * Request of files starting with `_` are denied.
 * Requesting files outside the web folder are denied.
+
+### Embedding Static Files
+
+Embedding is intended to package the complete `/web` directory into the executable using
+Go's `embed` package. The implementation would declare an embedded filesystem and expose
+it as an `fs.FS`, for example:
+
+```go
+import "embed"
+
+//go:embed web/*
+var embeddedWeb embed.FS
+```
+
+The HTTP handler could then create a sub-filesystem and serve it with the standard
+library:
+
+```go
+http.FileServer(http.FS(embeddedWeb))
+```
+
+The embedded filesystem should remain read-only and should be used instead of
+`http.Dir(global.WebFolder)` for a single-binary release. Development mode can continue
+to use the `--folder` option to serve files directly from disk, so frontend changes do
+not require recompilation.
+
+The SPA fallback should serve `index.htm` for unknown paths below `/static/` only when
+the index file exists. The existing security checks for traversal, restricted names,
+methods, and folder listings must also be applied to the embedded handler.
 
 
 ## Implement Restfull services

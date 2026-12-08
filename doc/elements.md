@@ -1,4 +1,4 @@
-# Elements
+# Elements Implementation
 
 Elements are the building parts in this project that can be created and specified by configuration.
 
@@ -29,7 +29,7 @@ have a unified interface to the outer world but differ in the inner implementati
 All Elements share a common interface to support the life cycle:
 
 * creating new elements is done by a factory function like `NewOutputFactory` to create
-  a new Output element. The factory functions are registered in the central factory se
+  a new Output element. The factory functions are registered in the central factory so
   elements can be created by naming the element: `elements.NewElement(name, id)`.
 * Elements are configured by setting properties using the `Set()` method.
 * startup elements - `Start()` method
@@ -94,8 +94,10 @@ state, and lifecycle behavior.
 `Base.Config` stores string configuration values that can be configured by reading the config files during startup.
 `Base.Values` stores string runtime values.
 `Base.Config` takes precedence over `Values` when a key exists in both maps.
+`active` is a runtime attribute in `Base.Values["active"]`. `Base.IsActive()` returns the matching
+boolean state for convenient code checks. `active` is `"1"` after `Start` and `"0"` after `Stop`.
 
-The constructor initializes `Config["key"]` to the element key and `Config["active"]` to
+The constructor initializes `Config["key"]` to the element key and `Values["active"]` to
 `"0"`. An element key has the form `<type>/<id>`.
 
 ## Public Functions
@@ -106,9 +108,10 @@ The constructor initializes `Config["key"]` to the element key and `Config["acti
 | `(*Base).GetKey()`             | Returns the element key in `<type>/<id>` form.                                              |
 | `(*Base).IsActive()`           | Reports whether `Start` has activated the element.                                          |
 | `(*Base).Get(key)`             | Returns the value from `Config` or from `Values`. Returns an empty string for unknown keys. |
-| `(*Base).Set(key, value)`      | Sets a known Config or Values entry. Keys are lowercase and case-sensitive.                 |
+| `(*Base).Set(key, value)`      | Handles `start` and `stop`; otherwise sets a known Config or Values entry. Keys are lowercase and case-sensitive. |
 | `(*Base).SetBool(key, value)`  | Sets a known Config or Values entry to `"1"` for true or `"0"` for false.                   |
-| `(*Base).Start()`              | Marks the element active and sets `Config["active"]` to `"1"`.                              |
+| `(*Base).Start()`              | Marks the element active and sets `Values["active"]` to `"1"`.                              |
+| `(*Base).Stop()`               | Marks the element inactive and sets `Values["active"]` to `"0"`.                            |
 | `(*Base).Loop()`               | Base has no recurring work; always returns false.                                           |
 | `(*Base).State()`              | Returns the runtime `Values` map.                                                           |
 
@@ -136,27 +139,27 @@ registered `common.Element` implementation.
 
 Examples:
 
-- `NewBaseFactory(elType, elId)` creates the shared Base implementation.
-- `NewDeviceFactory(elementID)` creates a Device element.
-- `NewMidiFactory(elementID)` creates a Midi element.
-- `NewOutputFactory(elementID)` creates an Output element.
-- `NewVolumeFactory(elementID)` creates a Volume element.
+* `NewBaseFactory(elType, elId)` creates the shared Base implementation.
+* `NewDeviceFactory(elementID)` creates a Device element.
+* `NewMidiFactory(elementID)` creates a Midi element.
+* `NewOutputFactory(elementID)` creates an Output element.
+* `NewVolumeFactory(elementID)` creates a Volume element.
 
 A factory initializes every known Config and Values key, embeds `NewBaseFactory`, and
 registers itself during package initialization:
 
 ```go
 func NewVolumeFactory(elementID string) common.Element {
-	volume := &Volume{Base: *NewBaseFactory("volume", elementID)}
-	volume.Config["min"] = "0"
-	volume.Config["max"] = "100"
-	volume.Config["endpoint"] = "out:con"
-	volume.Values["value"] = "50"
-	return volume
+  volume := &Volume{Base: *NewBaseFactory("volume", elementID)}
+  volume.Config["min"] = "0"
+  volume.Config["max"] = "100"
+  volume.Config["endpoint"] = "out:con"
+  volume.Values["value"] = "50"
+  return volume
 }
 
 func init() {
-	RegisterFactory("volume", NewVolumeFactory)
+ RegisterFactory("volume", NewVolumeFactory)
 }
 ```
 

@@ -14,6 +14,7 @@ type Element interface {
 	Get(key string) string
 	Set(key string, value string) bool
 	Start()
+	Stop()
 	State() map[string]string
 }
 

@@ -41,7 +41,7 @@ the package statement.
 
 ### Comments at the end of long statements
 
-All statements that are longer than 4 lines and wrappend by brackets should have a
+All statements that are longer than 6 lines and wrappend by brackets should have a
 closing comment after the closing bracket mentioning the statement like
 
 * `} // for` or

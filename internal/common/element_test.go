@@ -32,6 +32,9 @@ func (e *testElement) Set(key, value string) bool {
 func (e *testElement) Start() {
 }
 
+func (e *testElement) Stop() {
+}
+
 func (e *testElement) State() map[string]string {
 	return map[string]string{}
 }

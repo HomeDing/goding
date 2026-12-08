@@ -1,12 +1,13 @@
 // devicechange.go - Shared device-change notification subscriptions
 //
+// The `devicechange` package broadcasts a payload-free hint when any device may have
+// changed. Subscribers are responsible for revalidating their own device state.
+//
 // This file is part of the OpenSource GoDing project <https://github.com/HomeDing/goding>.
 // Copyright (c) 2026-2026 by Matthias Hertel, <http://www.mathertel.de>
 // This work is licensed under a BSD style license.
 // See <https://github.com/HomeDing/goding/blob/main/LICENSE> for details.
 
-// Package devicechange broadcasts a payload-free hint when any device may have
-// changed. Subscribers are responsible for revalidating their own device state.
 package devicechange
 
 import "sync"

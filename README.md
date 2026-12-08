@@ -31,7 +31,8 @@ action‑based messaging model to connect and control.
 
 No cloud platforms involved.
 
-This enables building a local eco system of multiple devices that can run independently without the need on any central server.
+This enables building a local eco system of multiple devices that can run independently
+without the need on any central server.
 
 There are multiple implementations available supporting the communication:
 
@@ -51,12 +52,14 @@ There are multiple implementations available supporting the communication:
 GoDing is still an experimental HomeDing device implementation.
 
 
-
 ## One application for multiple types services
 
-* A Web Server to have access to settings and current values and control the through a web interface
-* Midi Receiver to get any midi messages like fader changes, button pushes or playing notes via a midi device.
-* A Serial Receiver for Arduino based devices sending fader changes, button pushes via a serial interface
+* A Web Server to have access to settings and current values and control the through a
+  web interface
+* Midi Receiver to get any midi messages like fader changes, button pushes or playing
+  notes via a midi device.
+* A Serial Receiver for Arduino based devices sending fader changes, button pushes via a
+  serial interface
 * maybe some other too ?
 
 These servers can run in parallel and handle / trigger actions like :
@@ -64,6 +67,43 @@ These servers can run in parallel and handle / trigger actions like :
 * Keyboard events
 * Other Midi Events
 * Change and Control System parameters like the output volume
+
+
+## Architecture
+
+The system consists of several independent services running concurrently using Go goroutines.
+
+```mermaid
+---
+config:
+  theme: base
+---
+flowchart TD
+    Browser[Web Browser]
+    WebServer[Web Server]
+    Network[Network Devices]
+    Midi[MIDI Devices]
+    Serial[Serial Devices]
+    Elements[Elements and Event Engine]
+    Actions([Actions])
+    Audio[Windows Audio]
+    System[System Actions]
+    Keyboard[Keyboard Actions]
+    Other[...]
+
+    Browser --> WebServer
+    Network --> WebServer
+    WebServer --> Elements
+    Midi --> Elements
+    Serial --> Elements
+    Elements --> Actions
+    Actions --> Audio
+    Actions --> System
+    Actions --> Keyboard
+    Actions --> OtherA
+```
+
+Each subsystem communicates through events and actions, keeping components loosely coupled and easy to extend.
 
 
 ## Why a Go based application ?

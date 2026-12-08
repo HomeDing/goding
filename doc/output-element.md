@@ -1,6 +1,10 @@
 # Output Element
 
-The `Output` element controls a selected Windows audio output device. It uses the project's audio subsystem to find active devices by friendly name, set a device as the Windows default, and control that device's mute state. See the [Base Element API](elements.md) for inherited identity, configuration, state, and lifecycle methods.
+The `Output` element controls a selected Windows audio output device.  It uses the
+project's audio subsystem to find active devices by friendly name, set a device as the
+Windows default, and control that device's mute state.  See the
+[Base Element API](elements.md) for inherited identity, configuration, state, and
+lifecycle methods.
 
 ## Attributes
 

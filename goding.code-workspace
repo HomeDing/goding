@@ -6,23 +6,6 @@
 	],
 	"settings": {
 		"makefile.configureOnOpen": false,
-		"cSpell.words": [
-			"CLSCTX",
-			"CLSID",
-			"COINIT",
-			"diegosz",
-			"epts",
-			"gomidi",
-			"goroutines",
-			"HFONT",
-			"Mixy",
-			"moutend",
-			"PKEY",
-			"procs",
-			"STGM",
-			"sysex",
-			"Vtbl"
-		],
 		"chat.tools.terminal.autoApprove": {
 			"gofmt": true,
 			"go": true
