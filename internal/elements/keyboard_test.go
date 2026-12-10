@@ -66,3 +66,45 @@ func TestParseKeyboardCommandRejectsUnknownKey(t *testing.T) {
 		t.Fatal("expected unknown key to return an error")
 	}
 }
+
+func TestParseKeyboardCommandBraceSequences(t *testing.T) {
+	sequences, err := parseKeyboardCommand("{Ctrl+C}{Alt+Tab}{ENTER}")
+	if err != nil {
+		t.Fatalf("parseKeyboardCommand returned error: %v", err)
+	}
+	if len(sequences) != 3 {
+		t.Fatalf("expected 3 sequences, got %d", len(sequences))
+	}
+	if sequences[0].keys[0] != keyboardandmouse.VK_CONTROL ||
+		sequences[0].keys[1] != keyboardandmouse.VK_C {
+		t.Fatalf("unexpected Ctrl+C sequence: %v", sequences[0].keys)
+	}
+}
+
+func TestParseKeyboardCommandRegularTextAndEscapes(t *testing.T) {
+	sequences, err := parseKeyboardCommand(`Hello\{Über\}`)
+	if err != nil {
+		t.Fatalf("parseKeyboardCommand returned error: %v", err)
+	}
+	if len(sequences) != 1 || sequences[0].text != "Hello{Über}" {
+		t.Fatalf("unexpected escaped text sequence: %+v", sequences)
+	}
+}
+
+func TestParseKeyboardCommandInsideBraceSequences(t *testing.T) {
+	sequences, err := parseKeyboardCommand("{Ctrl-K Ctrl-T}")
+	if err != nil {
+		t.Fatalf("parseKeyboardCommand returned error: %v", err)
+	}
+	if len(sequences) != 2 {
+		t.Fatalf("expected 2 sequences, got %d", len(sequences))
+	}
+	if sequences[0].keys[0] != keyboardandmouse.VK_CONTROL ||
+		sequences[0].keys[1] != keyboardandmouse.VK_K {
+		t.Fatalf("unexpected Ctrl-K sequence: %v", sequences[0].keys)
+	}
+	if sequences[1].keys[0] != keyboardandmouse.VK_CONTROL ||
+		sequences[1].keys[1] != keyboardandmouse.VK_T {
+		t.Fatalf("unexpected Ctrl-T sequence: %v", sequences[1].keys)
+	}
+}

@@ -14,21 +14,24 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"unicode"
+	"unicode/utf16"
 	"unsafe"
 
 	"github.com/HomeDing/goding/internal/common"
-	keyboardandmouse "github.com/deploymenttheory/go-bindings-win32/bindings/win32/ui/input/keyboardandmouse"
+	key "github.com/deploymenttheory/go-bindings-win32/bindings/win32/ui/input/keyboardandmouse"
 )
 
 // Keyboard simulates configured keyboard key sequences.
 type Keyboard struct {
 	Base
-	sendInputs func([]keyboardandmouse.INPUT) error
+	sendInputs func([]key.INPUT) error
 }
 
 // keyboardSequence contains the keys held in one key combination.
 type keyboardSequence struct {
-	keys []keyboardandmouse.VIRTUAL_KEY
+	keys []key.VIRTUAL_KEY
+	text string
 }
 
 func init() {
@@ -46,51 +49,25 @@ func NewKeyboardFactory(elementID string) common.Element {
 }
 
 // parseKeyName converts a key name or single character to a Windows virtual key.
-func parseKeyName(name string) (keyboardandmouse.VIRTUAL_KEY, error) {
+func parseKeyName(name string) (key.VIRTUAL_KEY, error) {
 	normalized := strings.ToLower(strings.TrimSpace(name))
 
-	namedKeys := map[string]keyboardandmouse.VIRTUAL_KEY{
-		"back":        keyboardandmouse.VK_BACK,
-		"backspace":   keyboardandmouse.VK_BACK,
-		"tab":         keyboardandmouse.VK_TAB,
-		"clear":       keyboardandmouse.VK_CLEAR,
-		"enter":       keyboardandmouse.VK_RETURN,
-		"return":      keyboardandmouse.VK_RETURN,
-		"shift":       keyboardandmouse.VK_SHIFT,
-		"ctrl":        keyboardandmouse.VK_CONTROL,
-		"control":     keyboardandmouse.VK_CONTROL,
-		"alt":         keyboardandmouse.VK_MENU,
-		"menu":        keyboardandmouse.VK_MENU,
-		"pause":       keyboardandmouse.VK_PAUSE,
-		"capslock":    keyboardandmouse.VK_CAPITAL,
-		"escape":      keyboardandmouse.VK_ESCAPE,
-		"esc":         keyboardandmouse.VK_ESCAPE,
-		"space":       keyboardandmouse.VK_SPACE,
-		"pageup":      keyboardandmouse.VK_PRIOR,
-		"pgup":        keyboardandmouse.VK_PRIOR,
-		"pagedown":    keyboardandmouse.VK_NEXT,
-		"pgdn":        keyboardandmouse.VK_NEXT,
-		"end":         keyboardandmouse.VK_END,
-		"home":        keyboardandmouse.VK_HOME,
-		"left":        keyboardandmouse.VK_LEFT,
-		"up":          keyboardandmouse.VK_UP,
-		"right":       keyboardandmouse.VK_RIGHT,
-		"down":        keyboardandmouse.VK_DOWN,
-		"select":      keyboardandmouse.VK_SELECT,
-		"print":       keyboardandmouse.VK_PRINT,
-		"printscreen": keyboardandmouse.VK_SNAPSHOT,
-		"snapshot":    keyboardandmouse.VK_SNAPSHOT,
-		"insert":      keyboardandmouse.VK_INSERT,
-		"ins":         keyboardandmouse.VK_INSERT,
-		"delete":      keyboardandmouse.VK_DELETE,
-		"del":         keyboardandmouse.VK_DELETE,
-		"win":         keyboardandmouse.VK_LWIN,
-		"windows":     keyboardandmouse.VK_LWIN,
-		"meta":        keyboardandmouse.VK_LWIN,
-		"apps":        keyboardandmouse.VK_APPS,
-		"contextmenu": keyboardandmouse.VK_APPS,
-		"numlock":     keyboardandmouse.VK_NUMLOCK,
-		"scrolllock":  keyboardandmouse.VK_SCROLL,
+	namedKeys := map[string]key.VIRTUAL_KEY{
+		"back":        key.VK_BACK,
+		"tab":         key.VK_TAB,
+		"clear":       key.VK_CLEAR,
+		"enter":       key.VK_RETURN,
+		"return":      key.VK_RETURN,
+		"shift":       key.VK_SHIFT,
+		"ctrl":        key.VK_CONTROL,
+		"alt":         key.VK_MENU,
+		"escape":      key.VK_ESCAPE,
+		"home":        key.VK_HOME,
+		"print":       key.VK_PRINT,
+		"printscreen": key.VK_SNAPSHOT,
+		"snapshot":    key.VK_SNAPSHOT,
+		"win":         key.VK_LWIN,
+		"windows":     key.VK_LWIN,
 	}
 	if vk, ok := namedKeys[normalized]; ok {
 		return vk, nil
@@ -99,61 +76,132 @@ func parseKeyName(name string) (keyboardandmouse.VIRTUAL_KEY, error) {
 	if len(normalized) == 1 {
 		char := normalized[0]
 		if char >= 'a' && char <= 'z' {
-			return keyboardandmouse.VIRTUAL_KEY(char - 'a' + 'A'), nil
+			return key.VIRTUAL_KEY(char - 'a' + 'A'), nil
 		}
 		if char >= '0' && char <= '9' {
-			return keyboardandmouse.VIRTUAL_KEY(char), nil
+			return key.VIRTUAL_KEY(char), nil
 		}
 
-		punctuationKeys := map[byte]keyboardandmouse.VIRTUAL_KEY{
+		punctuationKeys := map[byte]key.VIRTUAL_KEY{
 			' ':  ' ',
-			'-':  keyboardandmouse.VK_OEM_MINUS,
-			'=':  keyboardandmouse.VK_OEM_PLUS,
-			'[':  keyboardandmouse.VK_OEM_4,
-			']':  keyboardandmouse.VK_OEM_6,
-			'\\': keyboardandmouse.VK_OEM_5,
-			';':  keyboardandmouse.VK_OEM_1,
-			'\'': keyboardandmouse.VK_OEM_7,
-			',':  keyboardandmouse.VK_OEM_COMMA,
-			'.':  keyboardandmouse.VK_OEM_PERIOD,
-			'/':  keyboardandmouse.VK_OEM_2,
-			'`':  keyboardandmouse.VK_OEM_3,
+			'-':  key.VK_OEM_MINUS,
+			'=':  key.VK_OEM_PLUS,
+			'[':  key.VK_OEM_4,
+			']':  key.VK_OEM_6,
+			'\\': key.VK_OEM_5,
+			';':  key.VK_OEM_1,
+			'\'': key.VK_OEM_7,
+			',':  key.VK_OEM_COMMA,
+			'.':  key.VK_OEM_PERIOD,
+			'/':  key.VK_OEM_2,
+			'`':  key.VK_OEM_3,
 		}
 		if vk, ok := punctuationKeys[char]; ok {
 			return vk, nil
 		}
 	}
 
-	if strings.HasPrefix(normalized, "f") {
-		var functionNumber int
-		if _, err := fmt.Sscanf(normalized, "f%d", &functionNumber); err == nil &&
-			functionNumber >= 1 && functionNumber <= 24 {
-			return keyboardandmouse.VK_F1 + keyboardandmouse.VIRTUAL_KEY(functionNumber-1), nil
-		}
-	}
-
 	return 0, fmt.Errorf("unsupported key %q", name)
 }
 
-// parseKeyboardCommand parses comma-separated sequences of plus-separated key names.
+// parseKeyboardCommand parses regular text and brace-delimited key sequences.
 func parseKeyboardCommand(command string) ([]keyboardSequence, error) {
 	sequences := make([]keyboardSequence, 0)
-	for _, sequenceText := range strings.Split(command, ",") {
-		sequenceText = strings.TrimSpace(sequenceText)
-		if sequenceText == "" {
-			continue
-		}
+	text := make([]rune, 0)
+	runes := []rune(command)
 
-		keys := make([]keyboardandmouse.VIRTUAL_KEY, 0)
-		for _, keyText := range strings.Split(sequenceText, "+") {
-			vk, err := parseKeyName(keyText)
-			if err != nil {
+	flushText := func() error {
+		if len(text) == 0 {
+			return nil
+		}
+		textValue := strings.TrimSpace(string(text))
+		if textValue != "" && strings.Contains(textValue, "+") {
+			keys := make([]key.VIRTUAL_KEY, 0)
+			for _, keyText := range strings.Split(textValue, "+") {
+				vk, err := parseKeyName(keyText)
+				if err != nil {
+					return err
+				}
+				keys = append(keys, vk)
+			}
+			sequences = append(sequences, keyboardSequence{keys: keys})
+			text = text[:0]
+			return nil
+		}
+		sequences = append(sequences, keyboardSequence{text: string(text)})
+		text = text[:0]
+		return nil
+	}
+
+	for index := 0; index < len(runes); index++ {
+		r := runes[index]
+		switch r {
+		case '\\':
+			if index+1 < len(runes) {
+				index++
+				text = append(text, runes[index])
+			} else {
+				text = append(text, r)
+			}
+
+		case ',':
+			if err := flushText(); err != nil {
 				return nil, err
 			}
-			keys = append(keys, vk)
+
+		case '{':
+			if err := flushText(); err != nil {
+				return nil, err
+			}
+			end := index + 1
+			escaped := false
+			for end < len(runes) {
+				if runes[end] == '\\' && !escaped {
+					escaped = true
+					end++
+					continue
+				}
+				if runes[end] == '}' && !escaped {
+					break
+				}
+				escaped = false
+				end++
+			}
+			if end >= len(runes) {
+				return nil, fmt.Errorf("unterminated key sequence")
+			}
+
+			sequenceText := string(runes[index+1 : end])
+			sequenceText = strings.ReplaceAll(sequenceText, `\,`, `,`)
+			parts := strings.FieldsFunc(sequenceText, func(r rune) bool {
+				return r == ',' || unicode.IsSpace(r)
+			})
+			if len(parts) == 0 {
+				return nil, fmt.Errorf("key sequence is empty")
+			}
+			for _, part := range parts {
+				part = strings.TrimSpace(part)
+				part = strings.ReplaceAll(part, "-", "+")
+				keys := make([]key.VIRTUAL_KEY, 0)
+				for _, keyText := range strings.Split(part, "+") {
+					vk, err := parseKeyName(keyText)
+					if err != nil {
+						return nil, err
+					}
+					keys = append(keys, vk)
+				}
+				sequences = append(sequences, keyboardSequence{keys: keys})
+			}
+			index = end
+
+		default:
+			text = append(text, r)
 		}
-		sequences = append(sequences, keyboardSequence{keys: keys})
 	}
+	if err := flushText(); err != nil {
+		return nil, err
+	}
+
 	if len(sequences) == 0 {
 		return nil, fmt.Errorf("keyboard command is empty")
 	}
@@ -161,30 +209,47 @@ func parseKeyboardCommand(command string) ([]keyboardSequence, error) {
 }
 
 // makeKeyboardInput creates one key-down or key-up Windows input event.
-func makeKeyboardInput(vk keyboardandmouse.VIRTUAL_KEY, keyUp bool) keyboardandmouse.INPUT {
-	keybdInput := keyboardandmouse.KEYBDINPUT{
+func makeKeyboardInput(vk key.VIRTUAL_KEY, keyUp bool) key.INPUT {
+	keybdInput := key.KEYBDINPUT{
 		WVk: vk,
 	}
 	if keyUp {
-		keybdInput.DwFlags = keyboardandmouse.KEYEVENTF_KEYUP
+		keybdInput.DwFlags = key.KEYEVENTF_KEYUP
 	}
 
-	input := keyboardandmouse.INPUT{
-		Type: keyboardandmouse.INPUT_KEYBOARD,
+	input := key.INPUT{
+		Type: key.INPUT_KEYBOARD,
 	}
-	*(*keyboardandmouse.KEYBDINPUT)(unsafe.Pointer(&input.Anonymous)) = keybdInput
+	*(*key.KEYBDINPUT)(unsafe.Pointer(&input.Anonymous)) = keybdInput
+	return input
+}
+
+// makeUnicodeInput creates an input event for one UTF-16 character.
+func makeUnicodeInput(char uint16, keyUp bool) key.INPUT {
+	keybdInput := key.KEYBDINPUT{
+		WScan:   char,
+		DwFlags: key.KEYEVENTF_UNICODE,
+	}
+	if keyUp {
+		keybdInput.DwFlags |= key.KEYEVENTF_KEYUP
+	}
+
+	input := key.INPUT{
+		Type: key.INPUT_KEYBOARD,
+	}
+	*(*key.KEYBDINPUT)(unsafe.Pointer(&input.Anonymous)) = keybdInput
 	return input
 }
 
 // sendKeyboardInputs submits one complete sequence to the Windows input subsystem.
-func sendKeyboardInputs(inputs []keyboardandmouse.INPUT) error {
+func sendKeyboardInputs(inputs []key.INPUT) error {
 	if len(inputs) == 0 {
 		return nil
 	}
 
-	sent, err := keyboardandmouse.SendInput(
+	sent, err := key.SendInput(
 		inputs,
-		int32(unsafe.Sizeof(keyboardandmouse.INPUT{})),
+		int32(unsafe.Sizeof(key.INPUT{})),
 	)
 	if err != nil {
 		return err
@@ -202,16 +267,100 @@ func (e *Keyboard) typeKeyboardCommand(command string) error {
 		return err
 	}
 
-	inputs := make([]keyboardandmouse.INPUT, 0)
+	inputs := make([]key.INPUT, 0)
 	for _, sequence := range sequences {
-		modifiers := make([]keyboardandmouse.VIRTUAL_KEY, 0)
-		regularKeys := make([]keyboardandmouse.VIRTUAL_KEY, 0)
+		if sequence.text != "" {
+			for _, r := range sequence.text {
+				vk, ascii, shift := 0, false, false
+				switch {
+				case r >= 'a' && r <= 'z':
+					vk = int(key.VIRTUAL_KEY(r - 'a' + 'A'))
+					ascii = true
+				case r >= 'A' && r <= 'Z':
+					vk = int(key.VIRTUAL_KEY(r - 'A' + 'A'))
+					ascii, shift = true, true
+				case r >= '0' && r <= '9':
+					vk = int(key.VIRTUAL_KEY(r))
+					ascii = true
+				case r == ' ':
+					vk = int(key.VK_SPACE)
+					ascii = true
+				case r == '\n':
+					vk = int(key.VK_RETURN)
+					ascii = true
+				default:
+					punctuationKeys := map[rune]struct {
+						vk    key.VIRTUAL_KEY
+						shift bool
+					}{
+						'-':  {key.VK_OEM_MINUS, false},
+						'_':  {key.VK_OEM_MINUS, true},
+						'=':  {key.VK_OEM_PLUS, false},
+						'+':  {key.VK_OEM_PLUS, true},
+						'[':  {key.VK_OEM_4, false},
+						'{':  {key.VK_OEM_4, true},
+						']':  {key.VK_OEM_6, false},
+						'}':  {key.VK_OEM_6, true},
+						'\\': {key.VK_OEM_5, false},
+						'|':  {key.VK_OEM_5, true},
+						';':  {key.VK_OEM_1, false},
+						':':  {key.VK_OEM_1, true},
+						'\'': {key.VK_OEM_7, false},
+						'"':  {key.VK_OEM_7, true},
+						',':  {key.VK_OEM_COMMA, false},
+						'<':  {key.VK_OEM_COMMA, true},
+						'.':  {key.VK_OEM_PERIOD, false},
+						'>':  {key.VK_OEM_PERIOD, true},
+						'/':  {key.VK_OEM_2, false},
+						'?':  {key.VK_OEM_2, true},
+						'`':  {key.VK_OEM_3, false},
+						'~':  {key.VK_OEM_3, true},
+						'!':  {key.VK_1, true},
+						'@':  {key.VK_2, true},
+						'#':  {key.VK_3, true},
+						'$':  {key.VK_4, true},
+						'%':  {key.VK_5, true},
+						'^':  {key.VK_6, true},
+						'&':  {key.VK_7, true},
+						'*':  {key.VK_8, true},
+						'(':  {key.VK_9, true},
+						')':  {key.VK_0, true},
+					}
+					if punctuation, ok := punctuationKeys[r]; ok {
+						vk = int(punctuation.vk)
+						ascii, shift = true, punctuation.shift
+					}
+				}
+
+				if ascii {
+					if shift {
+						inputs = append(inputs, makeKeyboardInput(key.VK_SHIFT, false))
+					}
+					vkey := key.VIRTUAL_KEY(vk)
+					inputs = append(inputs, makeKeyboardInput(vkey, false))
+					inputs = append(inputs, makeKeyboardInput(vkey, true))
+					if shift {
+						inputs = append(inputs, makeKeyboardInput(key.VK_SHIFT, true))
+					}
+					continue
+				}
+
+				for _, char := range utf16.Encode([]rune{r}) {
+					inputs = append(inputs, makeUnicodeInput(char, false))
+					inputs = append(inputs, makeUnicodeInput(char, true))
+				}
+			}
+			continue
+		}
+
+		modifiers := make([]key.VIRTUAL_KEY, 0)
+		regularKeys := make([]key.VIRTUAL_KEY, 0)
 		for _, vk := range sequence.keys {
 			switch vk {
-			case keyboardandmouse.VK_SHIFT,
-				keyboardandmouse.VK_CONTROL,
-				keyboardandmouse.VK_MENU,
-				keyboardandmouse.VK_LWIN:
+			case key.VK_SHIFT,
+				key.VK_CONTROL,
+				key.VK_MENU,
+				key.VK_LWIN:
 				modifiers = append(modifiers, vk)
 			default:
 				regularKeys = append(regularKeys, vk)
