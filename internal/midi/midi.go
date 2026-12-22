@@ -120,7 +120,7 @@ func ListInputDevices() []InputDevice {
 	deviceCount := winma.MidiInGetNumDevs()
 	devices := make([]InputDevice, 0, deviceCount)
 
-	for deviceID := uint32(0); deviceID < deviceCount; deviceID++ {
+	for deviceID := range deviceCount {
 		var caps winma.MIDIINCAPSW
 		result := winma.MidiInGetDevCaps(uintptr(deviceID), &caps, uint32(len(caps.Data)))
 		if result != 0 {

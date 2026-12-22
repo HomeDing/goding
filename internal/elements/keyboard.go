@@ -13,6 +13,7 @@ package elements
 import (
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf16"
@@ -117,7 +118,7 @@ func parseKeyboardCommand(command string) ([]keyboardSequence, error) {
 		textValue := strings.TrimSpace(string(text))
 		if textValue != "" && strings.Contains(textValue, "+") {
 			keys := make([]key.VIRTUAL_KEY, 0)
-			for _, keyText := range strings.Split(textValue, "+") {
+			for keyText := range strings.SplitSeq(textValue, "+") {
 				vk, err := parseKeyName(keyText)
 				if err != nil {
 					return err
@@ -183,7 +184,7 @@ func parseKeyboardCommand(command string) ([]keyboardSequence, error) {
 				part = strings.TrimSpace(part)
 				part = strings.ReplaceAll(part, "-", "+")
 				keys := make([]key.VIRTUAL_KEY, 0)
-				for _, keyText := range strings.Split(part, "+") {
+				for keyText := range strings.SplitSeq(part, "+") {
 					vk, err := parseKeyName(keyText)
 					if err != nil {
 						return nil, err
@@ -374,8 +375,8 @@ func (e *Keyboard) typeKeyboardCommand(command string) error {
 			inputs = append(inputs, makeKeyboardInput(vk, false))
 			inputs = append(inputs, makeKeyboardInput(vk, true))
 		}
-		for i := len(modifiers) - 1; i >= 0; i-- {
-			inputs = append(inputs, makeKeyboardInput(modifiers[i], true))
+		for _, modifier := range slices.Backward(modifiers) {
+			inputs = append(inputs, makeKeyboardInput(modifier, true))
 		}
 	}
 	return e.sendInputs(inputs)

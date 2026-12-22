@@ -60,7 +60,7 @@ func utf16PtrToString(ptr *uint16) string {
 
 	length := 0
 	for {
-		ch := *(*uint16)(unsafe.Pointer(uintptr(unsafe.Pointer(ptr)) + uintptr(length*2)))
+		ch := *(*uint16)(unsafe.Add(unsafe.Pointer(ptr), (length * 2)))
 		if ch == 0 {
 			break
 		}
@@ -128,11 +128,9 @@ func deviceInfoFromIMMDevice(ept EndpointType, device *w32audio.IMMDevice, index
 	}
 
 	return DeviceInfo{
-		EndpointInfo: EndpointInfo{
-			Flow: ept.String(),
-			Name: name,
-		},
-		ID: deviceID,
+		Flow: ept.String(),
+		Name: name,
+		ID:   deviceID,
 	}, nil
 }
 

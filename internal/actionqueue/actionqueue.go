@@ -16,6 +16,7 @@ package actionQueue
 
 import (
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 
@@ -140,8 +141,8 @@ func GetlatestFor(target string) (string, bool) {
 	defer mu.Unlock()
 
 	// Iterate backwards to find the latest action for the target.
-	for i := len(queue) - 1; i >= 0; i-- {
-		action := queue[i]
+	for _, action := range slices.Backward(queue) {
+
 		if strings.HasPrefix(action, target+"/") {
 			return action, true
 		}

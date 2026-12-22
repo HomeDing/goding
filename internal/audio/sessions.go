@@ -79,7 +79,7 @@ func sessionInfoAt(sessions *w32audio.IAudioSessionEnumerator, index int32) (Ses
 	}
 	defer control2.Release()
 
-	info := SessionInfo{EndpointInfo: EndpointInfo{Flow: "app"}}
+	info := SessionInfo{Flow: "app"}
 	info.SystemSound = control2.IsSystemSoundsSession() == nil
 	if err := control2.GetProcessId(&info.PID); err != nil {
 		return SessionInfo{}, err
