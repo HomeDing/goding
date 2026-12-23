@@ -11,6 +11,7 @@ All configuration and runtime values are represented as strings.
 | Attribute | Kind          | Default | Description                                                                       |
 | --------- | ------------- | ------- | --------------------------------------------------------------------------------- |
 | `name`    | Configuration | Empty   | Case-insensitive name or title substring to find.                                 |
+| `osd`     | Configuration | `1`     | Boolean enabling or disabling volume OSD updates.                                 |
 | `active`  | Runtime       | `0`     | Inherited Base state: `1` while started, otherwise `0`.                           |
 | `volume`  | Runtime       | `50`    | Volume level for the found window's application audio session, from `0` to `100`. |
 | `mute`    | Runtime       | `0`     | Mute state for the window's application audio session: `1` muted, `0` unmuted.    |

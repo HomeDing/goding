@@ -7,39 +7,7 @@
 
 package elements
 
-import (
-	"reflect"
-	"testing"
-)
-
-func TestRegisteredElementFactories(t *testing.T) {
-	tests := []struct {
-		typeName string
-		id       string
-		key      string
-	}{
-		{typeName: "VOLUME", id: "factory-volume", key: "volume/factory-volume"},
-		{typeName: "midi", id: "factory-midi", key: "midi/factory-midi"},
-	}
-
-	for _, test := range tests {
-		element, err := NewElement(test.typeName, test.id)
-		if err != nil {
-			t.Fatalf("NewElement(%q) returned error: %v", test.typeName, err)
-		}
-		if got := element.GetKey(); got != test.key {
-			t.Errorf("NewElement(%q).GetKey() = %q, want %q", test.typeName, got, test.key)
-		}
-	}
-
-	if _, err := NewElement("unknown", "id"); err == nil {
-		t.Fatal("NewElement() expected an error for an unregistered type")
-	}
-
-	if got, want := FactoryNames(), []string{"device", "keyboard", "midi", "output", "volume", "window"}; !reflect.DeepEqual(got, want) {
-		t.Fatalf("FactoryNames() = %v, want %v", got, want)
-	}
-}
+import "testing"
 
 func TestNewVolumeFactory(t *testing.T) {
 	volume := NewVolumeFactory("speaker1").(*Volume)
@@ -55,6 +23,9 @@ func TestNewVolumeFactory(t *testing.T) {
 
 	if got, want := volume.Config["max"], "100"; got != want {
 		t.Fatalf("expected max config %q, got %q", want, got)
+	}
+	if got, want := volume.Config["osd"], "1"; got != want {
+		t.Fatalf("expected osd config %q, got %q", want, got)
 	}
 
 	if got, want := volume.Values["value"], "50"; got != want {

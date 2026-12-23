@@ -14,6 +14,7 @@ All configuration and runtime values are represented as strings.
 | `min`      | Configuration | `0`               | Lowest volume accepted by the element.                                                     |
 | `max`      | Configuration | `100`             | Highest volume accepted by the element.                                                    |
 | `endpoint` | Configuration | `out:con`         | Audio device or application session to control. See [Endpoint formats](#endpoint-formats). |
+| `osd`      | Configuration | `1`               | Boolean enabling or disabling volume OSD updates.                               |
 | `value`    | Runtime       | `50` before start | Current volume as an integer percentage. Values are clamped to `min` and `max`.            |
 | `volume`   | Runtime alias | `50` before start | Alias for `value`; both runtime entries are kept synchronized.                             |
 

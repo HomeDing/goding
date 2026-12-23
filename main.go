@@ -215,6 +215,9 @@ func main() {
 				slog.Error("failed to start web server", "error", err)
 				os.Exit(-1)
 			}
+			if global.HTTPHandler != nil {
+				audio.RegisterHTTPHandlers(global.HTTPHandler)
+			}
 			break
 		}
 	}

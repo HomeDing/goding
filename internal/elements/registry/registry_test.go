@@ -47,7 +47,7 @@ func (e *testElement) State() map[string]string {
 
 // ===== Test Cases =====
 
-func TestAddAndFindUsePointerIdentity(t *testing.T) {
+func TestRegisterAndFindUsePointerIdentity(t *testing.T) {
 	elementRegistry = map[string]common.Element{}
 
 	el := &testElement{key: "lamp/lamp1"}

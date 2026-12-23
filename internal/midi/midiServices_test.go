@@ -37,7 +37,7 @@ func TestRegisterHTTPHandlers(t *testing.T) {
 		registered[pattern] = handler
 	})
 
-	for _, pattern := range []string{"GET /api/midi/devices", "GET /api/sessions", "GET /api/midi/lastmessage"} {
+	for _, pattern := range []string{"GET /api/midi/devices", "GET /api/midi/lastmessage"} {
 		if registered[pattern] == nil {
 			t.Errorf("handler %q was not registered", pattern)
 		}

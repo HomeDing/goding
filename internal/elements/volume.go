@@ -11,12 +11,9 @@ package elements
 import (
 	"log/slog"
 	"strconv"
-	"sync"
 
 	"github.com/HomeDing/goding/internal/audio"
 	"github.com/HomeDing/goding/internal/common"
-	"github.com/HomeDing/goding/internal/devicechange"
-	"github.com/HomeDing/goding/internal/global"
 )
 
 // The Volume element exists for controlling the volume of audio endpoints
@@ -27,10 +24,8 @@ type Volume struct {
 	minimum, maximum, value int
 	et                      audio.EndpointType
 	epName                  string
-	deviceMu                sync.Mutex
-	device                  *audio.DeviceInfo
-	deviceWatchOnce         sync.Once
-	session                 *audio.SessionInfo
+	deviceControl
+	session *audio.SessionInfo
 }
 
 // init registers the Volume element type with the element factory.
@@ -57,6 +52,7 @@ func NewVolumeFactory(elementId string) common.Element {
 	v.Config["min"] = "0"
 	v.Config["max"] = "100"
 	v.Config["endpoint"] = "out:con"
+	v.Config["osd"] = "1"
 
 	// set initial runtime value
 	v.Values["value"] = "50"
@@ -73,15 +69,10 @@ func NewVolumeFactory(elementId string) common.Element {
 // ===== private functions =====
 
 func (e *Volume) watchDeviceChanges() {
-	e.deviceWatchOnce.Do(func() {
-		changes, _ := devicechange.Subscribe()
-		go func() {
-			for range changes {
-				e.deviceMu.Lock()
-				e.device = nil
-				e.deviceMu.Unlock()
-			}
-		}()
+	e.deviceControl.watchDeviceChanges(func() {
+		if e.isActive {
+			e.setVolume(e.value)
+		}
 	})
 }
 
@@ -90,34 +81,18 @@ func (e *Volume) getDeviceInfo() *audio.DeviceInfo {
 	if e.et != audio.Input && e.et != audio.Output {
 		return nil
 	}
-	e.deviceMu.Lock()
-	defer e.deviceMu.Unlock()
-
-	var role audio.EndpointRole
-	switch e.epName {
-	case "con":
-		role = audio.RoleConsole
-	case "com":
-		role = audio.RoleCommunications
-	case "mul":
-		role = audio.RoleMultimedia
-	default:
-		if e.device != nil {
-			return e.device
+	return e.deviceControl.getDevice(func() (*audio.DeviceInfo, error) {
+		switch e.epName {
+		case "con":
+			return audio.GetDefaultDeviceForRole(e.et, audio.RoleConsole)
+		case "com":
+			return audio.GetDefaultDeviceForRole(e.et, audio.RoleCommunications)
+		case "mul":
+			return audio.GetDefaultDeviceForRole(e.et, audio.RoleMultimedia)
+		default:
+			return audio.FindDevice(e.et, e.epName)
 		}
-		device, err := audio.FindDevice(e.et, e.epName)
-		if err != nil {
-			return nil
-		}
-		e.device = device
-		return device
-	}
-
-	device, err := audio.GetDefaultDeviceForRole(e.et, role)
-	if err != nil {
-		return nil
-	}
-	return device
+	})
 } // getDeviceInfo()
 
 // Get the current volume, fail without error returning 0
@@ -132,12 +107,6 @@ func (e *Volume) getVolume() int {
 	return 0
 } // getVolume()
 
-func (e *Volume) display(name string, value int) {
-	global.Display.SetHeading(name)
-	global.Display.SetProgress(int32(value))
-	global.Display.SetMessage(strconv.Itoa(value) + "%")
-}
-
 // Set the volume, fail without error
 func (e *Volume) setVolume(value int) {
 	slog.Debug("volume.setVolume", "value", value)
@@ -145,15 +114,11 @@ func (e *Volume) setVolume(value int) {
 	switch e.et {
 	case audio.Output, audio.Input:
 		di := e.getDeviceInfo()
-		if di != nil {
-			di.SetVolume(value)
-			e.display(di.Name, value)
-		}
+		setDeviceVolume(e.GetKey(), e.et.String(), di, value, e.Config["osd"] == "1")
 	case audio.Application:
 		e.session = audio.FindSession(e.epName)
-		if e.session != nil {
-			e.session.SetVolume(value)
-			e.display(e.session.Name, value)
+		if err := setSessionVolume(e.session, value, e.Config["osd"] == "1"); err != nil {
+			slog.Warn("failed to set application volume", "element", e.GetKey(), "session", e.epName, "volume", value, "error", err)
 		}
 	}
 } // setVolume()
@@ -197,9 +162,7 @@ func (e *Volume) Set(key, value string) bool {
 		case "endpoint":
 			e.et, e.epName = audio.ParseEndpoint(value)
 			e.Config["endpoint"] = e.et.String() + ":" + e.epName
-			e.deviceMu.Lock()
-			e.device = nil
-			e.deviceMu.Unlock()
+			e.clearDevice()
 			e.session = nil
 			if e.et == audio.Unknown {
 				return false

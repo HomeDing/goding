@@ -1,10 +1,8 @@
 ---
-title: Logging Compliance
+title: Logging and Output Compliance
 applyTo: "**/*.go"
 description: "Use when: checking for violations of Logging and Output rules in Go source code, auditing structured logging compliance, scanning for improper logging or output patterns"
 ---
-
-# Logging and Output Compliance
 
 Apply the project logging and output rules consistently to all Go source files.
 Read the repository instructions before checking or changing code, and use the

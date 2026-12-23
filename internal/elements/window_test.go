@@ -43,6 +43,9 @@ func TestNewWindowFactory(t *testing.T) {
 	if window.Config["name"] != "" {
 		t.Fatalf("name = %q, want empty", window.Config["name"])
 	}
+	if window.Config["osd"] != "1" {
+		t.Fatalf("osd = %q, want 1", window.Config["osd"])
+	}
 	if window.Values["volume"] != "50" {
 		t.Fatalf("volume = %q, want 50", window.Values["volume"])
 	}

@@ -27,6 +27,11 @@ type SessionInfo struct {
 	Active      bool
 }
 
+// isSystemSoundSession identifies the process-less system-sounds session.
+func isSystemSoundSession(pid uint32) bool {
+	return pid == 0
+}
+
 func sessionEnumerator() (*w32audio.IAudioSessionEnumerator, func(), error) {
 	device, deviceCleanup, err := defaultDevice(Output, w32audio.EConsole)
 	if err != nil {
@@ -81,10 +86,10 @@ func sessionInfoAt(sessions *w32audio.IAudioSessionEnumerator, index int32) (Ses
 	defer control2.Release()
 
 	info := SessionInfo{Flow: "app"}
-	info.SystemSound = control2.IsSystemSoundsSession() == nil
 	if err := control2.GetProcessId(&info.PID); err != nil {
 		return SessionInfo{}, err
 	}
+	info.SystemSound = isSystemSoundSession(info.PID)
 	var state w32audio.AudioSessionState
 	if err := control2.GetState(&state); err != nil {
 		return SessionInfo{}, err

@@ -12,14 +12,11 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-
-	"github.com/HomeDing/goding/internal/audio"
 )
 
 // RegisterHTTPHandlers registers MIDI and audio REST routes through the server package.
 func RegisterHTTPHandlers(handle func(string, http.Handler)) {
 	handle("GET /api/midi/devices", HandleListDevices())
-	handle("GET /api/sessions", HandleListSessions())
 	handle("GET /api/midi/lastmessage", HandleLastMessage())
 }
 
@@ -30,23 +27,6 @@ func HandleListDevices() http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(ListInputDevices()); err != nil {
 			slog.Error("failed to encode MIDI devices", "error", err)
-		}
-	}
-}
-
-// HandleListSessions returns all audio sessions on the default output device.
-func HandleListSessions() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		slog.Debug("http.HandleListSessions")
-		sessions, err := audio.ListSessions()
-		if err != nil {
-			http.Error(w, "failed to list audio sessions", http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(sessions); err != nil {
-			slog.Error("failed to encode audio sessions", "error", err)
 		}
 	}
 }

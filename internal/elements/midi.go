@@ -14,8 +14,6 @@ import (
 
 type Midi struct {
 	Base
-	event  string
-	action string
 }
 
 // init registers the Midi element type with the element factory.

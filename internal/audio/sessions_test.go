@@ -32,13 +32,29 @@ func TestFindSession(t *testing.T) {
 	if s := FindSession("System sounds"); s == nil {
 		t.Log("'System sounds' audio session could not be found.")
 	}
-
 	if s := FindSession("Edge"); s == nil {
 		t.Log("'Edge' audio session could not be found.")
 	}
 
 	if s := FindSession("Traydio"); s == nil {
 		t.Log("'Traydio' audio session could not be found.")
+	}
+}
+
+func TestSessionSystemSoundClassification(t *testing.T) {
+	tests := []struct {
+		pid  uint32
+		want bool
+	}{
+		{pid: 0, want: true},
+		{pid: 4192, want: false},
+	}
+
+	for _, test := range tests {
+		got := isSystemSoundSession(test.pid)
+		if got != test.want {
+			t.Errorf("system sound classification for PID %d = %v, want %v", test.pid, got, test.want)
+		}
 	}
 }
 

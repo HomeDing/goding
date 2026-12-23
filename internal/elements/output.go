@@ -12,20 +12,15 @@ package elements
 import (
 	"log/slog"
 	"strconv"
-	"sync"
 
 	"github.com/HomeDing/goding/internal/audio"
 	"github.com/HomeDing/goding/internal/common"
-	"github.com/HomeDing/goding/internal/devicechange"
-	"github.com/HomeDing/goding/internal/global"
 )
 
 // Output selects and controls a Windows audio output device.
 type Output struct {
 	Base
-	deviceMu        sync.Mutex
-	device          *audio.DeviceInfo
-	deviceWatchOnce sync.Once
+	deviceControl
 }
 
 // register this element with the factory function for creating new instances.
@@ -49,43 +44,30 @@ func NewOutputFactory(elementID string) common.Element {
 // Set validates output settings, stores boolean values as 0 or 1, and applies active changes.
 func (e *Output) Set(key, value string) bool {
 	slog.Debug("output.set", "element", e.GetKey(), "key", key, "value", value)
+	if key == "value" {
+		key = "volume"
+	}
 
 	switch key {
 	case "device":
 		if !e.Base.Set(key, value) {
 			return false
 		}
-		e.deviceMu.Lock()
-		e.device = nil
-		e.deviceMu.Unlock()
+		e.clearDevice()
 		e.applyConfiguredState()
 		return true
 
 	case "volume":
-		volume, err := strconv.Atoi(value)
-		if err != nil {
+		volume, ok := parseVolume(value)
+		if !ok {
 			return false
 		}
-		if volume < 0 {
-			volume = 0
-		} else if volume > 100 {
-			volume = 100
-		}
-
 		if !e.Base.Set("volume", strconv.Itoa(volume)) {
 			return false
 		}
 		if e.isActive {
 			if device := e.getDevice(); device != nil {
-				if err := device.SetVolume(volume); err != nil {
-					slog.Warn("failed to set output device volume", "element", e.GetKey(), "device", device.Name, "volume", volume, "error", err)
-
-				} else if e.Config["osd"] == "1" {
-					global.Display.SetHeading(device.Name)
-					global.Display.SetProgress(int32(volume))
-					global.Display.SetMessage(strconv.Itoa(volume) + "%")
-
-				}
+				setDeviceVolume(e.GetKey(), "output", device, volume, e.Config["osd"] == "1")
 			}
 		}
 		return true
@@ -108,26 +90,14 @@ func (e *Output) Start() {
 	slog.Debug("output.start", "element", e.GetKey())
 	e.watchDeviceChanges()
 	e.Base.Start()
-	if volume, err := strconv.Atoi(e.Values["volume"]); err == nil {
-		if device := e.getDevice(); device != nil {
-			if err := device.SetVolume(volume); err != nil {
-				slog.Warn("failed to set output device volume", "element", e.GetKey(), "device", device.Name, "volume", volume, "error", err)
-			}
-		}
-	}
 	e.applyConfiguredState()
 }
 
 func (e *Output) watchDeviceChanges() {
-	e.deviceWatchOnce.Do(func() {
-		changes, _ := devicechange.Subscribe()
-		go func() {
-			for range changes {
-				e.deviceMu.Lock()
-				e.device = nil
-				e.deviceMu.Unlock()
-			}
-		}()
+	e.deviceControl.watchDeviceChanges(func() {
+		if e.isActive {
+			e.applyConfiguredState()
+		}
 	})
 }
 
@@ -138,6 +108,9 @@ func (e *Output) applyConfiguredState() {
 		device := e.getDevice()
 
 		if device != nil {
+			if volume, err := strconv.Atoi(e.Values["volume"]); err == nil {
+				setDeviceVolume(e.GetKey(), "output", device, clampVolume(volume), false)
+			}
 			if e.Values["default"] == "1" {
 				e.setDefault(device)
 				e.Base.SetBool("default", false) // reset the default flag after applying it
@@ -149,25 +122,18 @@ func (e *Output) applyConfiguredState() {
 
 // getDevice resolves the configured output device and caches it for future use.
 func (e *Output) getDevice() *audio.DeviceInfo {
-	e.deviceMu.Lock()
-	defer e.deviceMu.Unlock()
-	if e.device != nil {
-		return e.device
-	}
-
 	name := e.Config["device"]
 	if name == "" {
 		slog.Warn("output device name is not configured", "element", e.GetKey())
 		return nil
 	}
-
-	device, err := audio.FindDevice(audio.Output, name)
-	if err != nil {
-		slog.Warn("output device not found", "element", e.GetKey(), "device", name, "error", err)
-		return nil
-	}
-	e.device = device
-	return device
+	return e.deviceControl.getDevice(func() (*audio.DeviceInfo, error) {
+		device, err := audio.FindDevice(audio.Output, name)
+		if err != nil {
+			slog.Warn("output device not found", "element", e.GetKey(), "device", name, "error", err)
+		}
+		return device, err
+	})
 }
 
 func (e *Output) setDefault(device *audio.DeviceInfo) {
@@ -177,9 +143,7 @@ func (e *Output) setDefault(device *audio.DeviceInfo) {
 }
 
 func (e *Output) setMute(device *audio.DeviceInfo, muted bool) {
-	if err := device.SetMute(muted); err != nil {
-		slog.Warn("failed to set output device mute", "element", e.GetKey(), "device", device.Name, "muted", muted, "error", err)
-	}
+	setDeviceMute(e.GetKey(), "output", device, muted)
 }
 
 // End.

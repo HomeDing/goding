@@ -10,6 +10,7 @@ Make sure the name tells.
 Add the standard header followed by a 2 line short description of the features of the
 element implementation.
 
+
 ## Perferred implementation rules
 
 [doc-elements](../../doc/elements.md) provides the guidelines and standard practices for implementing new elements in this project.
@@ -39,6 +40,7 @@ in case the Base implementation does not cover the required behavior:
 * Provide the Stop function
 
 element only uses the Base functionality.
+
 
 ## Add Inline Documentation
 

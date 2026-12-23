@@ -108,3 +108,17 @@ func TestOutputVolume(t *testing.T) {
 		t.Fatalf("invalid volume changed state: got %q, want 0", got)
 	}
 }
+
+func TestOutputSetValueAlias(t *testing.T) {
+	output := NewOutputFactory("speaker").(*Output)
+
+	if !output.Set("value", "74") {
+		t.Fatal("expected value alias to be accepted")
+	}
+	if _, exists := output.Values["value"]; exists {
+		t.Fatal("value should not be stored as an Output runtime value")
+	}
+	if got := output.Values["volume"]; got != "74" {
+		t.Fatalf("volume = %q, want 74", got)
+	}
+}

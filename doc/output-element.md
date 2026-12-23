@@ -29,6 +29,9 @@ Setting `default` to true invokes the Windows audio policy interface to make the
 
 Setting `volume` updates the selected output endpoint through Windows Core Audio. At startup, the configured runtime volume is applied. Setting `mute` updates the selected endpoint's mute state immediately while the element is active.
 
+`value` is supported as an action alias for `volume`. Internally, the element only
+stores and uses `volume`; setting `value` is mapped to `volume`.
+
 The element has no recurring work and inherits the Base implementation of `Loop`, which returns false.
 
 
