@@ -1,7 +1,7 @@
 # Copilot instructions for goding
 
 This repository is a Go web application and REST service project.
-The project is built with `go 1.26.4` and uses the standard library (`net/http`, `log/slog`, etc.) rather than external frameworks.
+The project is built with Go 1.27.4 and uses the standard library (`net/http`, `log/slog`, etc.) rather than external frameworks.
 
 
 ## Current structure
@@ -12,9 +12,8 @@ The project is built with `go 1.26.4` and uses the standard library (`net/http`,
 * `/cmd/midi/midi.go` - MIDI entrypoint, runs a goroutine
 * `/cmd/help/help.go` - Help entrypoint, runs once and terminates the app after run.
 * `/web/` -  This folder is the root folder for all static web content.
-* `/internal/api/status.go` - current API handler for `/api/state`
-* `/internal/http/verbose.go` - request logging middleware
-* `/memo.md` - design notes, routing strategy, logging/middleware approach, and project goals
+* `/api/state.go` - REST status handler
+* `/internal/http/verbose/verbose.go` - request logging middleware
 * `/readme.md` - About this project and further info
 
 
@@ -57,7 +56,7 @@ For if statements the closing bracket will be the closing bracket of the `else` 
 ### Implementation Style
 
 * With `if` statements this project prefers not to have long if statements and short
-  else statements.  
+  else statements.
   Instead the if clause should be reversed so the short statement comes first and the
   else statement can be read in sight if the if clause.
 
@@ -199,7 +198,7 @@ startup, HTTP serving, and MIDI handling.
 * The commands expose the `--verbose` option to change the logging level to `LevelDebug`
   so info and debug messages will be created too.
 
-* HTTP request logging is also enabled using the `serve --verbose` option.  
+* HTTP request logging is also enabled using the `serve --verbose` option.
   Logging is handled by the middleware in `internal/http/verbose/verbose.go`,
   which records the request method, path, content
   type, duration, and emits an `info` log entry for each request.
@@ -215,8 +214,62 @@ startup, HTTP serving, and MIDI handling.
 
 * All output MUST be created using the `slog` package.
 
-* In the Help() function of the cmd modules the output MUST be written using  
+* In the Help() function of the cmd modules the output MUST be written using
   `fmt.Println(...)`.
+
+
+## Build and Test
+
+* Run the complete suite with `go test ./...`.
+* Run element tests with `go test ./internal/elements/...`.
+* Run one test with `go test ./internal/elements -run TestName`.
+* Run registry tests with `go test ./internal/elements/registry`.
+* Run audio tests with `go test ./internal/audio/...`.
+* Format changed Go files with `gofmt -w <files>`.
+* Use Windows build constraints for native Win32, COM, MIDI, OSD, window, and audio code.
+* Perform a live Windows server/action smoke check for native audio/window changes when
+  the relevant hardware or desktop window is available.
+
+
+## Element and Test Conventions
+
+* Element implementations extend `Base` and register a lowercase factory in `init()`.
+* Generic factory tests belong in `internal/elements/factory_test.go`.
+* Registry implementation tests belong in `internal/elements/registry/registry_test.go`.
+* Element-specific tests belong in the matching `*_test.go` file for that element.
+* Normalize canonical matching configuration in `Set()`: trim and lowercase `name`
+  values there, not while retrieving `e.Config["name"]`.
+* Map aliases at the start of `Set()`:
+  * `value` maps to `volume`.
+  * Legacy `device` maps to `name` for Input and Output.
+* Do not create separate runtime entries for aliases such as `Values["value"]` or
+  configuration entries such as `Config["device"]`.
+* Windows volume is fixed to `0...100`. Use the shared `parseVolume` and
+  `clampVolume` helpers; do not add element-specific `min`/`max` keys.
+
+
+## Windows Audio and Session Conventions
+
+* Audio endpoint and session COM operations belong in `internal/audio`.
+* Element code uses the shared `deviceControl`, `setDeviceVolume`,
+  `setDeviceMute`, `setSessionVolume`, and `setSessionMute` helpers.
+* Input and Output resolve friendly names as case-insensitive substrings.
+* Input supports role names `con` and `com`; Output supports `con`, `com`, and `mul`.
+* Session names are case-insensitive session/application substrings.
+* A session with process ID `0` is the `System sounds` pseudo-session.
+* Window audio lookup uses PID-first lookup and name-fallback lookup.
+* At startup, read actual volume/mute when those values were not specified in
+  configuration; apply explicitly configured values otherwise and avoid startup OSD.
+
+
+## REST and Migration Conventions
+
+* Audio REST routes are registered under `/api/audio/sessions`,
+  `/api/audio/input`, and `/api/audio/output`.
+* MIDI REST routes remain under `/api/midi/...`.
+* HTML diagnostic pages must load the corresponding `/api/...` JSON endpoints.
+* When replacing or renaming an element key/action, update implementation, tests,
+  documentation, sample configuration, and existing action references together.
 
 
 ### Further development needed
@@ -231,8 +284,7 @@ TODO: Embedding support: frontend files can be embedded using Go's embed package
 
 ## Developer notes
 
-* The memo emphasizes learning HTTP routing and middleware in Go.
-* The current `main.go` uses patterns like `mux.HandleFunc("GET /api/state", api.HandleStatus)` and `verbose.HttpLogging(mux)`.
+* The server builds a standard `http.ServeMux`; route registration and verbose middleware are centralized in `cmd/serve/serve.go`.
 * Update route registration to use valid `http.ServeMux` patterns and avoid placeholder pseudo-routes such as `/task/{id}/` unless a custom router is added.
 * If adding static file support, prefer a clean root path such as `/static/` or a SPA-friendly fallback.
 

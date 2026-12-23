@@ -32,7 +32,7 @@ goding/
 ├── main.go                    Application entry point and lifecycle
 ├── Makefile                   Build, test, and run targets
 ├── go.mod, go.sum             Go module and dependency metadata
-└── README.md, memo.md          Project overview and design notes
+└── README.md                  Project overview and usage
 ```
 
 
