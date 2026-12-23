@@ -84,7 +84,7 @@ func TestDecodeShortMessage(t *testing.T) {
 			data1:     60,
 			data2:     100,
 			want:      Message{Type: MessageNoteOn, Channel: 2, Data1: 60, Value: 100},
-			wantText:  "[2] ON C5",
+			wantText:  "[3] ON C5",
 			wantValid: true,
 		},
 		{
@@ -93,15 +93,15 @@ func TestDecodeShortMessage(t *testing.T) {
 			data1:     60,
 			data2:     64,
 			want:      Message{Type: MessageNoteOff, Channel: 2, Data1: 60},
-			wantText:  "[2] OFF C5",
+			wantText:  "[3] OFF C5",
 			wantValid: true,
 		},
 		{
 			name:      "zero velocity note on is note off",
 			status:    0x90,
 			data1:     61,
-			want:      Message{Type: MessageNoteOff, Data1: 61},
-			wantText:  "[0] OFF Db5",
+			want:      Message{Type: MessageNoteOff, Channel: 0, Data1: 61},
+			wantText:  "[1] OFF Db5",
 			wantValid: true,
 		},
 		{
@@ -110,7 +110,7 @@ func TestDecodeShortMessage(t *testing.T) {
 			data1:     7,
 			data2:     91,
 			want:      Message{Type: MessageControlChange, Channel: 3, Data1: 7, Value: 91},
-			wantText:  "[3] CC 7",
+			wantText:  "[4] CC 7",
 			wantValid: true,
 		},
 		{
@@ -118,7 +118,7 @@ func TestDecodeShortMessage(t *testing.T) {
 			status:    0xc4,
 			data1:     12,
 			want:      Message{Type: MessageProgramChange, Channel: 4, Data1: 12, Value: 12},
-			wantText:  "[4] PC 12",
+			wantText:  "[5] PC 12",
 			wantValid: true,
 		},
 		{

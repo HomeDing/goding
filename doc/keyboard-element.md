@@ -3,14 +3,16 @@
 The `Keyboard` element simulates Windows keyboard input using `SendInput`. It is
 registered as a Windows element factory.
 
+
 ## Attributes
 
 All configuration and runtime values are represented as strings.
 
-| Attribute | Kind | Default | Description |
-| --------- | ---- | ------- | ----------- |
-| `command` | Configuration | Empty | Keyboard sequence to simulate when `type` is received. |
-| `active` | Runtime | `0` | Inherited Base state: `1` while started, otherwise `0`. |
+| Attribute | Kind          | Default | Description                                             |
+| --------- | ------------- | ------- | ------------------------------------------------------- |
+| `command` | Configuration | Empty   | Keyboard sequence to simulate when `type` is received.  |
+| `active`  | Runtime       | `0`     | Inherited Base state: `1` while started, otherwise `0`. |
+
 
 ## Key Sequences
 
@@ -22,6 +24,7 @@ Examples first:
 * `{Win+H}` -- Simulates pressing Win and H together.
 * `{Ctrl+C}{Alt+Tab}` -- Simulates pressing Ctrl and C together, then Alt and Tab together.
 * `{ENTER}` -- Simulates pressing the Enter key.
+
 
 ## Regular Text
 
@@ -35,6 +38,7 @@ Use Backslash to escape special characters like `{`, `}`, `"`, and `'`.
 
 * `\{Hello\}` -- write Hello in curly braces literally, without interpreting it as a key sequence.
 * `\"` -- write a double quote literally.
+
 
 ## Key combinations, special keys
 
@@ -67,6 +71,7 @@ Special keys:
 
 and commas or space for sequences pressed in order.  Inside the curly braces
 spaces and comma can be used to separate key names like `{Ctrl-K Ctrl-T}`.
+
 
 ## Configuration Example
 

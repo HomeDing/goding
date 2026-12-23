@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	win32 "github.com/deploymenttheory/go-bindings-win32/bindings/runtime/win32"
+	"github.com/deploymenttheory/go-bindings-win32/bindings/win32/foundation"
 	w32audio "github.com/deploymenttheory/go-bindings-win32/bindings/win32/media/audio"
 	win32com "github.com/deploymenttheory/go-bindings-win32/bindings/win32/system/com"
 )
@@ -178,6 +179,31 @@ func FindSession(match string) *SessionInfo {
 	return nil
 }
 
+// FindSessionByPID returns the audio session owned by the specified process.
+func FindSessionByPID(pid uint32) *SessionInfo {
+	sessions, cleanup, err := sessionEnumerator()
+	if err != nil {
+		return nil
+	}
+	defer cleanup()
+
+	var count int32
+	if err := sessions.GetCount(&count); err != nil {
+		return nil
+	}
+
+	for index := int32(0); index < count; index++ {
+		info, err := sessionInfoAt(sessions, index)
+		if err != nil {
+			continue
+		}
+		if info.PID == pid {
+			return &info
+		}
+	}
+	return nil
+}
+
 func (s *SessionInfo) GetVolume() (int, error) {
 	sessions, cleanup, err := sessionEnumerator()
 	if err != nil {
@@ -218,6 +244,44 @@ func (s *SessionInfo) SetVolume(newVol int) error {
 		scalarVolume = 1
 	}
 	return volume.SetMasterVolume(scalarVolume, nil)
+}
+
+// GetMute queries whether the audio session is muted.
+func (s *SessionInfo) GetMute() (bool, error) {
+	sessions, cleanup, err := sessionEnumerator()
+	if err != nil {
+		return false, err
+	}
+	defer cleanup()
+
+	volume, err := simpleVolumeForPID(sessions, s.PID)
+	if err != nil {
+		return false, err
+	}
+	defer volume.Release()
+
+	var muted foundation.BOOL
+	if err := volume.GetMute(&muted); err != nil {
+		return false, err
+	}
+	return muted != 0, nil
+}
+
+// SetMute changes whether the audio session is muted.
+func (s *SessionInfo) SetMute(muted bool) error {
+	sessions, cleanup, err := sessionEnumerator()
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+
+	volume, err := simpleVolumeForPID(sessions, s.PID)
+	if err != nil {
+		return err
+	}
+	defer volume.Release()
+
+	return volume.SetMute(muted, nil)
 }
 
 // End.

@@ -17,7 +17,7 @@ import (
 
 // MakeKey generates a unique key for an element based on its type and ID.
 func MakeKey(t string, id string) string {
-	return t + "/" + id
+	return strings.ToLower(t + "/" + id)
 }
 
 // Base provides the common behaviors shared by element implementations.

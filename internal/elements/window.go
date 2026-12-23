@@ -1,0 +1,323 @@
+//go:build windows
+
+// window.go - Windows window foreground element implementation
+//
+// This file is part of the OpenSource GoDing project <https://github.com/HomeDing/goding>.
+// Copyright (c) 2026-2026 by Matthias Hertel, <http://www.mathertel.de>
+// This work is licensed under a BSD style license.
+// See <https://github.com/HomeDing/goding/blob/main/LICENSE> for details.
+
+// Package elements contains implementations of UI/control elements used by GoDing.
+package elements
+
+import (
+	"fmt"
+	"log/slog"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+
+	"github.com/HomeDing/goding/internal/audio"
+	"github.com/HomeDing/goding/internal/common"
+	"github.com/deploymenttheory/go-bindings-win32/bindings/win32/foundation"
+	"github.com/deploymenttheory/go-bindings-win32/bindings/win32/system/threading"
+	ui "github.com/deploymenttheory/go-bindings-win32/bindings/win32/ui/windowsandmessaging"
+)
+
+// Window finds an open application window and brings it to the foreground.
+type Window struct {
+	Base
+}
+
+// init registers the Window element type with the element factory.
+func init() {
+	RegisterFactory("window", NewWindowFactory)
+}
+
+// NewWindowFactory creates a Window element with an empty name configuration.
+func NewWindowFactory(elementID string) common.Element {
+	e := &Window{
+		Base: *NewBaseFactory("window", elementID),
+	}
+	e.Config["name"] = ""
+	e.Values["volume"] = "50"
+	e.Values["mute"] = "0"
+	return e
+}
+
+// nameMatches reports whether name occurs in a window title or application name.
+func (e *Window) nameMatches(title, applicationName string) bool {
+	name := strings.ToLower(strings.TrimSpace(e.Config["name"]))
+	if name == "" {
+		return false
+	}
+	title = strings.ToLower(title)
+	applicationName = strings.ToLower(applicationName)
+	return strings.Contains(title, name) || strings.Contains(applicationName, name)
+} // nameMatches()
+
+// getWindowTitle returns the title text of a Windows window.
+func getWindowTitle(hwnd foundation.HWND) string {
+	length, err := ui.GetWindowTextLength(hwnd)
+	if err != nil || length <= 0 {
+		return ""
+	}
+
+	buffer := make([]uint16, length+1)
+	copied, err := ui.GetWindowText(hwnd, foundation.PWSTR(&buffer[0]), length+1)
+	if err != nil || copied <= 0 {
+		return ""
+	}
+	return syscall.UTF16ToString(buffer[:copied])
+}
+
+// getApplicationName returns the executable name of the process that owns a window.
+func getApplicationName(hwnd foundation.HWND) string {
+	var processID uint32
+	ui.GetWindowThreadProcessId(hwnd, &processID)
+	if processID == 0 {
+		return ""
+	}
+
+	process, err := threading.OpenProcess(threading.PROCESS_QUERY_LIMITED_INFORMATION, false, processID)
+	if err != nil || process == 0 {
+		return ""
+	}
+	defer foundation.CloseHANDLE(process)
+
+	size := uint32(260)
+	for {
+		buffer := make([]uint16, size)
+		if err := threading.QueryFullProcessImageName(
+			process,
+			0,
+			foundation.PWSTR(&buffer[0]),
+			&size,
+		); err == nil {
+			imageName := syscall.UTF16ToString(buffer[:size])
+			return filepath.Base(imageName)
+		}
+		if size <= uint32(len(buffer)) {
+			return ""
+		}
+	}
+} // getApplicationName()
+
+// getWindowProcessID returns the process ID that owns a window.
+func getWindowProcessID(hwnd foundation.HWND) uint32 {
+	var processID uint32
+	ui.GetWindowThreadProcessId(hwnd, &processID)
+	return processID
+} // getWindowProcessID()
+
+// findWindow searches visible top-level windows and returns the first name match.
+func (e *Window) findWindow() (foundation.HWND, error) {
+	name := e.Config["name"]
+	if name == "" {
+		return 0, fmt.Errorf("window name is empty")
+	}
+
+	found := foundation.HWND(0)
+	callback := syscall.NewCallback(func(hwnd foundation.HWND, _ foundation.LPARAM) uintptr {
+		if found != 0 || !ui.IsWindowVisible(hwnd) {
+			return 1
+		}
+
+		title := getWindowTitle(hwnd)
+		applicationName := getApplicationName(hwnd)
+		if !e.nameMatches(title, applicationName) {
+			return 1
+		}
+
+		found = hwnd
+		return 1
+	})
+
+	if err := ui.EnumWindows(ui.WNDENUMPROC(callback), 0); err != nil {
+		return 0, err
+	}
+	return found, nil
+}
+
+// foreground finds a window and brings it to the foreground.
+func (e *Window) foreground(name string) (bool, error) {
+	hwnd, err := e.findWindow()
+	if err != nil {
+		return false, err
+	}
+	if hwnd == 0 {
+		return false, nil
+	}
+	if ui.IsIconic(hwnd) {
+		ui.ShowWindow(hwnd, ui.SW_RESTORE)
+	}
+	ui.SetForegroundWindow(hwnd)
+	return true, nil
+}
+
+// minimize finds a window and minimizes it.
+func (e *Window) minimize(name string) (bool, error) {
+	hwnd, err := e.findWindow()
+	if err != nil {
+		return false, err
+	}
+	if hwnd == 0 {
+		return false, nil
+	}
+	ui.ShowWindow(hwnd, ui.SW_MINIMIZE)
+	return true, nil
+}
+
+// volume sets the audio session volume for the process that owns the named window.
+func (e *Window) volume(name string, volume int) (bool, error) {
+	hwnd, err := e.findWindow()
+	if err != nil {
+		return false, err
+	}
+	if hwnd == 0 {
+		return false, nil
+	}
+
+	session := audio.FindSessionByPID(getWindowProcessID(hwnd))
+	if session == nil {
+		return false, nil
+	}
+	if err := session.SetVolume(volume); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// mute changes the audio session mute state for the process that owns the named window.
+func (e *Window) mute(name string, muted bool) (bool, error) {
+	hwnd, err := e.findWindow()
+	if err != nil {
+		return false, err
+	}
+	if hwnd == 0 {
+		return false, nil
+	}
+
+	session := audio.FindSessionByPID(getWindowProcessID(hwnd))
+	if session == nil {
+		return false, nil
+	}
+	if err := session.SetMute(muted); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// Set applies Window configuration and handles foreground actions.
+func (e *Window) Set(key, value string) bool {
+	slog.Debug("window.set", "element", e.GetKey(), "key", key, "value", value)
+
+	switch key {
+	case "foreground":
+		name := e.Config["name"]
+		if name == "" {
+			slog.Warn("window name is empty", "element", e.GetKey())
+			return true
+		}
+
+		found, err := e.foreground(name)
+		if err != nil {
+			slog.Error("window foreground failed", "element", e.GetKey(), "name", name, "error", err)
+			return true
+		}
+		if !found {
+			slog.Warn("window not found", "element", e.GetKey(), "name", name)
+		}
+		return true
+
+	case "minimize":
+		name := e.Config["name"]
+		if name == "" {
+			slog.Warn("window name is empty", "element", e.GetKey())
+			return true
+		}
+
+		found, err := e.minimize(name)
+		if err != nil {
+			slog.Error("window minimize failed", "element", e.GetKey(), "name", name, "error", err)
+			return true
+		}
+		if !found {
+			slog.Warn("window not found", "element", e.GetKey(), "name", name)
+		}
+		return true
+
+	case "volume":
+		volume, err := strconv.Atoi(strings.TrimSpace(value))
+		if err != nil {
+			return false
+		}
+		if volume < 0 {
+			volume = 0
+		} else if volume > 100 {
+			volume = 100
+		}
+		if !e.Base.Set("volume", strconv.Itoa(volume)) {
+			return false
+		}
+
+		name := e.Config["name"]
+		if name == "" {
+			slog.Warn("window name is empty", "element", e.GetKey())
+			return true
+		}
+		found, err := e.volume(name, volume)
+		if err != nil {
+			slog.Error("window volume failed", "element", e.GetKey(), "name", name, "volume", volume, "error", err)
+			return true
+		}
+		if !found {
+			slog.Warn("window audio session not found", "element", e.GetKey(), "name", name)
+		}
+		return true
+
+	case "mute":
+		muted := parseBool(value)
+		if !e.Base.SetBool("mute", muted) {
+			return false
+		}
+
+		name := e.Config["name"]
+		if name == "" {
+			slog.Warn("window name is empty", "element", e.GetKey())
+			return true
+		}
+		found, err := e.mute(name, muted)
+		if err != nil {
+			slog.Error("window mute failed", "element", e.GetKey(), "name", name, "muted", muted, "error", err)
+			return true
+		}
+		if !found {
+			slog.Warn("window audio session not found", "element", e.GetKey(), "name", name)
+		}
+		return true
+
+	case "name":
+
+		e.Config["name"] = strings.TrimSpace(value)
+		return true
+
+	default:
+		return e.Base.Set(key, value)
+	}
+}
+
+// Start activates the Window element.
+func (e *Window) Start() {
+	slog.Debug("window.start", "element", e.GetKey())
+	e.Base.Start()
+}
+
+// Stop deactivates the Window element.
+func (e *Window) Stop() {
+	slog.Debug("window.stop", "element", e.GetKey())
+	e.Base.Stop()
+}
+
+// End.

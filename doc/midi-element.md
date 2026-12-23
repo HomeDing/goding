@@ -6,6 +6,7 @@ message-to-action mapping in the configuration.
 For inherited identity, configuration, state, and lifecycle methods, see the [Base
 Element API](elements.md).
 
+
 ## MIDI message
 
 The listener formats each supported MIDI event as a text string. The `message` attribute
@@ -37,39 +38,42 @@ Matching ignores letter case and spaces. For example, `[2] ON C4`, `[2] on c4`, 
 
 ## Configuration Attributes
 
-| Attribute   | Required | Description                                                                                                             |
+| Attribute   | Required | Description                                                                           |
 | ----------- | -------- | ------------------------------------------------------------------------------------- |
 | `message`   | Yes      | MIDI message string to match; see the formats and examples above.                     |
 | `onMessage` | No       | Action string to enqueue when the message matches. `$v` is replaced with the message. |
 
-Configuration property names are case-insensitive. The element stores `onMessage` internally as `onmessage`.
+Configuration property names are case-insensitive.  The element stores `onMessage`
+internally as `onmessage`.
 
 The `$v` value depends on the message type:
 
-| Message type   | `$v`             |
-| -------------- | ---------------- |
-| Note on        | Note velocity    |
-| Note off       | `0`              |
-| Control change | Controller value |
-| Program change | Program number   |
+| Message type   | `$v`             | Example |
+| -------------- | ---------------- | ------- |
+| Note on        | Note velocity    | `64`    |
+| Note off       | `0`              | `0`     |
+| Control change | Controller value | `47`    |
+| Program change | Program number   | `12`    |
 
 If `onMessage` is omitted or empty, a matching message does not enqueue an action. The
 MIDI listener's input device is selected separately with the `midi --device`
 command-line option; see [MIDI Receiver](midi.md) for device discovery and listener
 behavior.
 
+
 ## Runtime Attributes
 
 none for this element.
 
-## Example
+
+## Example Configuration
 
 ```json
 {
   "midi": {
     "K5": {
       "message": "[14] CC 74",
-      "onMessage": "volume/syssound?value=$v"
+      "onMessage": "volume/sysSound?value=$v"
     },
     "K8": {
       "message": "[14] CC 77",
@@ -80,6 +84,12 @@ none for this element.
 ```
 
 In this example, a control-change message on channel 14 with controller 74 queues an
-action for `volume/syssound`. The incoming controller value replaces `$v`. Element IDs
+action for `volume/sysSound`. The incoming controller value replaces `$v`. Element IDs
 such as `K5` and `K8` identify the mappings in configuration; the MIDI message itself
 determines when each action matches.
+
+
+## Notes
+
+* The MIDI Element has no runtime attributes and actions.  It only configures reactions
+  to incoming MIDI messages.

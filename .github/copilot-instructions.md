@@ -3,6 +3,7 @@
 This repository is a Go web application and REST service project.
 The project is built with `go 1.26.4` and uses the standard library (`net/http`, `log/slog`, etc.) rather than external frameworks.
 
+
 ## Current structure
 
 * `/main.go` - entrypoint to the application and command line parsing
@@ -18,6 +19,7 @@ The project is built with `go 1.26.4` and uses the standard library (`net/http`,
 
 
 ## Source code and documentation rules
+
 
 ### File Header
 
@@ -69,12 +71,14 @@ For if statements the closing bracket will be the closing bracket of the `else` 
   // End.
   ```
 
+
 ### TODO Tracking
 
 * Use the root `_todo.md` as the checklist for unfinished work explicitly marked with `TODO:` in source code.
 * When adding a source-code `TODO:`, add a matching unchecked item to `_todo.md` and include the source file path.
 * When completing a TODO, remove its source marker and remove or check off the matching `_todo.md` item so the two stay synchronized.
 * Do not add speculative tasks to `_todo.md`; checklist items should be grounded in source `TODO:` markers.
+
 
 ### Logging and Output
 
@@ -91,6 +95,7 @@ Any other output must be written using the `fmt` package.
   middleware patterns where possible.
 * Add or improve command-line options for port selection and verbose logging
 * Avoid unnecessary external dependencies
+
 
 ## Command and Concurrency Patterns
 
@@ -111,6 +116,7 @@ Any other output must be written using the `fmt` package.
 The application includes a HTTP server providing a REST API and static file hosting for
 frontend assets. It only uses the Go standard library.
 
+
 ### Implemented features
 
 * Static file serving at /web (serves embedded or on-disk files).
@@ -124,11 +130,13 @@ WebServer CommandLine options:
 * "--web"     -- folder to serve static files from
 * "--verbose" -- enable verbose logging
 
+
 ## MIDI
 
 The application includes a receiver for MIDI.
 
 The relevant events can be configured and actions will be created to trigger changes in the elements.
+
 
 ## Startup Flow and Commands
 
@@ -210,13 +218,16 @@ startup, HTTP serving, and MIDI handling.
 * In the Help() function of the cmd modules the output MUST be written using  
   `fmt.Println(...)`.
 
+
 ### Further development needed
 
 TODO: Embedding support: frontend files can be embedded using Go's embed package for a single-binary distribution.
 
+
 ## What to do
 
 * enable embedding the files from /web into the binary using the embed package
+
 
 ## Developer notes
 

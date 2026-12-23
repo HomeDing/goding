@@ -1,5 +1,6 @@
 # MIDI Receiver
 
+
 ## Device discovery
 
 `midi list` enumerates Windows MIDI input devices with `midiInGetNumDevs` and
@@ -12,6 +13,7 @@ on Windows device-change notifications, so it opens a matching device that appea
 later without periodic polling. Use `--device "*"` to listen to every available input
 device, including devices connected after startup. WinMM callbacks are registered
 separately for each opened device; there is no single system-wide input callback.
+
 
 ## Messages and actions
 
@@ -38,6 +40,7 @@ MIDI elements register a key and action through `midi.Register`. When a message 
 a registered key, `$v` in the action is replaced with the value shown above, then the
 action is added to the action queue. Messages without a registered action are logged but
 do not enqueue anything.
+
 
 ## Implementation
 

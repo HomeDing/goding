@@ -35,6 +35,7 @@ goding/
 └── README.md, memo.md          Project overview and design notes
 ```
 
+
 ## Go package responsibilities
 
 | Package                      | Responsibility                                                          |
@@ -82,6 +83,7 @@ The preferred way for communication between goroutines is to use channels. Chann
 
 * `quitChannel` in [/main.go](/main.go) is used to capture signals (interrupts) and trigger
   quitting the application (shutdown and exit). Also the goding/main.go creates a `sync.WaitGroup` to synchronize the lifecycle of all current goroutines.
+
 
 ## ActionQueue
 

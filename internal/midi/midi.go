@@ -52,15 +52,16 @@ type Message struct {
 // "[channel] CC controller", or "[channel] PC program". Note names use the
 // conventional flat spellings (Db, Eb, Gb, Ab, Bb) and MIDI octave numbering.
 func (message Message) String() string {
+	ch := message.Channel + 1 // midi channels usually counting 1...15
 	switch message.Type {
 	case MessageNoteOn:
-		return fmt.Sprintf("[%d] ON %s", message.Channel, noteName(message.Data1))
+		return fmt.Sprintf("[%d] ON %s", ch, noteName(message.Data1))
 	case MessageNoteOff:
-		return fmt.Sprintf("[%d] OFF %s", message.Channel, noteName(message.Data1))
+		return fmt.Sprintf("[%d] OFF %s", ch, noteName(message.Data1))
 	case MessageControlChange:
-		return fmt.Sprintf("[%d] CC %d", message.Channel, message.Data1)
+		return fmt.Sprintf("[%d] CC %d", ch, message.Data1)
 	case MessageProgramChange:
-		return fmt.Sprintf("[%d] PC %d", message.Channel, message.Value)
+		return fmt.Sprintf("[%d] PC %d", ch, message.Value)
 	default:
 		return ""
 	}

@@ -6,6 +6,7 @@ Windows default, and control that device's mute state.  See the
 [Base Element API](elements.md) for inherited identity, configuration, state, and
 lifecycle methods.
 
+
 ## Attributes
 
 All configuration and runtime values are represented as strings.
@@ -19,6 +20,7 @@ All configuration and runtime values are represented as strings.
 
 Boolean values are stored as `"0"` or `"1"`. The parser accepts positive numeric values and the words `true`, `yes`, or `on` as true; zero, negative numbers, `false`, `no`, `off`, and unrecognized values resolve to false. Unknown attribute names are rejected. A known attribute's `Set` call reports that the key is recognized even if the device could not be found or the Windows operation had no effect; see the [Base Element API](elements.md#Set-Return-Value).
 
+
 ## Audio behavior
 
 When the element starts, it looks up the first active output device whose friendly name contains `device`, ignoring case. The match is cached until the `device` configuration changes or a device-change notification invalidates it. The next volume, default-device, or mute operation then looks the device up again. If no device name is configured or no match is found, the element logs a warning and cannot apply default, volume, or mute changes.
@@ -29,7 +31,8 @@ Setting `volume` updates the selected output endpoint through Windows Core Audio
 
 The element has no recurring work and inherits the Base implementation of `Loop`, which returns false.
 
-## Example
+
+## Example Configuration
 
 ```json
 {
@@ -43,4 +46,14 @@ The element has no recurring work and inherits the Base implementation of `Loop`
 }
 ```
 
-This selects the first active output device with `Realtek` in its name and requests that it become the default output device. The device search and Windows audio operations are implemented by the `internal/audio` package.
+This selects the first active output device with `Realtek` in its name and requests that
+it become the default output device.  The device search and Windows audio operations are
+implemented by the `internal/audio` package.
+
+
+## Action Examples
+
+Sending `output/speakers?default=1` selects the first active output device with `Realtek` in its name and requests that it become the default output device.
+
+Sending `output/speakers?mute=1` mutes the selected output device, while `mute=0` unmutes it.
+
