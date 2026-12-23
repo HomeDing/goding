@@ -31,30 +31,29 @@ func TestUnmarshalConfig(t *testing.T) {
 			}},
 		},
 		{
-			name: "volume",
-			data: `{ "Volume": { "main": { "min": "0", "max": "100", "value": "50" } } }`,
+			name: "output",
+			data: `{ "Output": { "main": { "name": "con", "volume": "50" } } }`,
 			expected: Config{ElementTypes: map[string]ElementType{
-				"Volume": {Elements: map[string]Element{
-					"main": {Properties: map[string]string{"min": "0", "max": "100", "value": "50"}},
+				"Output": {Elements: map[string]Element{
+					"main": {Properties: map[string]string{"name": "con", "volume": "50"}},
 				}},
 			}},
 		},
 		{
 			name: "midi",
-			data: `{ "midi": { "K5": { "message": "[14] CC 74", "onMessage": "volume/main?value=$v" } } }`,
+			data: `{ "midi": { "K5": { "message": "[14] CC 74", "onMessage": "output/main?value=$v" } } }`,
 			expected: Config{ElementTypes: map[string]ElementType{
 				"midi": {Elements: map[string]Element{
-					"K5": {Properties: map[string]string{"message": "[14] CC 74", "onMessage": "volume/main?value=$v"}},
+					"K5": {Properties: map[string]string{"message": "[14] CC 74", "onMessage": "output/main?value=$v"}},
 				}},
 			}},
 		},
 		{
 			name: "multiple types and elements",
-			data: `{ "Volume": { "main": { "endpoint": "out:con" }, "bee": { "value": "20" } }, "midi": { "K7": { "message": "[14] CC 76" } } }`,
+			data: `{ "Session": { "bee": { "name": "bee", "volume": "20" } }, "midi": { "K7": { "message": "[14] CC 76" } } }`,
 			expected: Config{ElementTypes: map[string]ElementType{
-				"Volume": {Elements: map[string]Element{
-					"main": {Properties: map[string]string{"endpoint": "out:con"}},
-					"bee":  {Properties: map[string]string{"value": "20"}},
+				"Session": {Elements: map[string]Element{
+					"bee": {Properties: map[string]string{"name": "bee", "volume": "20"}},
 				}},
 				"midi": {Elements: map[string]Element{
 					"K7": {Properties: map[string]string{"message": "[14] CC 76"}},
@@ -109,18 +108,18 @@ func TestCreateElementsReusesExistingElement(t *testing.T) {
 func TestCreateElementsUsesFactoriesAndRegistersConfiguredElement(t *testing.T) {
 	const elementID = "config-factory-test"
 	configuration := Config{ElementTypes: map[string]ElementType{
-		"Volume": {Elements: map[string]Element{
-			elementID: {Properties: map[string]string{"value": "73"}},
+		"Output": {Elements: map[string]Element{
+			elementID: {Properties: map[string]string{"volume": "73"}},
 		}},
 	}}
 
 	configuration.CreateElements()
 
-	element := registry.Find("volume", elementID)
+	element := registry.Find("output", elementID)
 	if element == nil {
 		t.Fatal("expected configured element to be registered")
 	}
-	if got := element.Get("value"); got != "73" {
+	if got := element.Get("volume"); got != "73" {
 		t.Fatalf("registered element value = %q, want %q", got, "73")
 	}
 }

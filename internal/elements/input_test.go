@@ -15,8 +15,8 @@ func TestNewInputFactory(t *testing.T) {
 	if got, want := input.GetKey(), "input/microphone"; got != want {
 		t.Fatalf("GetKey() = %q, want %q", got, want)
 	}
-	if got := input.Config["device"]; got != "" {
-		t.Fatalf("device config = %q, want empty", got)
+	if got := input.Config["name"]; got != "" {
+		t.Fatalf("name config = %q, want empty", got)
 	}
 	if got := input.Config["osd"]; got != "1" {
 		t.Fatalf("osd = %q, want 1", got)
@@ -38,11 +38,11 @@ func TestNewInputFactory(t *testing.T) {
 func TestInputSetNormalizesBooleans(t *testing.T) {
 	input := NewInputFactory("microphone").(*Input)
 
-	if !input.Set("device", "USB Microphone") {
-		t.Fatal("expected device config to be accepted")
+	if !input.Set("name", "USB Microphone") {
+		t.Fatal("expected name config to be accepted")
 	}
-	if got := input.Config["device"]; got != "USB Microphone" {
-		t.Fatalf("device = %q, want USB Microphone", got)
+	if got := input.Config["name"]; got != "usb microphone" {
+		t.Fatalf("name = %q, want usb microphone", got)
 	}
 	if input.Set("socks", "on") {
 		t.Fatal("expected unknown socks key to be rejected")
@@ -67,6 +67,36 @@ func TestInputSetNormalizesBooleans(t *testing.T) {
 	}
 	if got := input.Values["mute"]; got != "0" {
 		t.Fatalf("invalid boolean input should be stored as 0, got %q", got)
+	}
+}
+
+func TestInputSetDeviceNameAlias(t *testing.T) {
+	input := NewInputFactory("microphone").(*Input)
+
+	if !input.Set("device", "USB Microphone") {
+		t.Fatal("expected legacy device alias to be accepted")
+	}
+	if got := input.Config["name"]; got != "usb microphone" {
+		t.Fatalf("name = %q, want usb microphone", got)
+	}
+	if _, exists := input.Config["device"]; exists {
+		t.Fatal("device should not be stored as an Input configuration key")
+	}
+}
+
+func TestInputTracksConfiguredStartupState(t *testing.T) {
+	input := NewInputFactory("microphone").(*Input)
+	if input.volumeConfigured || input.muteConfigured {
+		t.Fatal("new Input should not treat defaults as configured startup values")
+	}
+	if !input.Set("volume", "74") {
+		t.Fatal("expected volume to be accepted")
+	}
+	if !input.Set("mute", "1") {
+		t.Fatal("expected mute to be accepted")
+	}
+	if !input.volumeConfigured || !input.muteConfigured {
+		t.Fatal("explicit volume/mute settings should be tracked")
 	}
 }
 

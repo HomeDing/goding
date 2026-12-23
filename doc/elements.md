@@ -143,23 +143,17 @@ Examples:
 * `NewDeviceFactory(elementID)` creates a Device element.
 * `NewMidiFactory(elementID)` creates a Midi element.
 * `NewOutputFactory(elementID)` creates an Output element.
-* `NewVolumeFactory(elementID)` creates a Volume element.
 
 A factory initializes every known Config and Values key, embeds `NewBaseFactory`, and
 registers itself during package initialization:
 
 ```go
-func NewVolumeFactory(elementID string) common.Element {
-  volume := &Volume{Base: *NewBaseFactory("volume", elementID)}
-  volume.Config["min"] = "0"
-  volume.Config["max"] = "100"
-  volume.Config["endpoint"] = "out:con"
-  volume.Values["value"] = "50"
-  return volume
+func NewOutputFactory(elementID string) common.Element {
+  return &Output{Base: *NewBaseFactory("output", elementID)}
 }
 
 func init() {
- RegisterFactory("volume", NewVolumeFactory)
+ RegisterFactory("output", NewOutputFactory)
 }
 ```
 

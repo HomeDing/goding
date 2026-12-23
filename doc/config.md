@@ -23,44 +23,36 @@ Example:
   },
   "Output": {
     "main": {
-      "min": "0",
-      "max": "100",
-      "endpoint": "con",
-      "value": "50"
+      "name": "con",
+      "volume": "50"
     }
   },
-  "Volume": {
+  "Session": {
     "traydio": {
-      "min": "0",
-      "max": "100",
-      "endpoint": "app:trdo",
-      "value": "20"
+      "name": "trdo",
+      "volume": "20"
     },
     "bee": {
-      "min": "0",
-      "max": "100",
-      "endpoint": "app:bee",
-      "value": "20"
+      "name": "bee",
+      "volume": "20"
     },
     "syssound": {
-      "min": "0",
-      "max": "100",
-      "endpoint": "app:system",
-      "value": "80"
+      "name": "System sounds",
+      "volume": "80"
     }
   },
   "midi": {
     "K5": {
       "message": "[14] CC 74",
-      "onMessage": "volume/syssound?value=$v"
+      "onMessage": "session/syssound?value=$v"
     },
     "K7": {
       "message": "[14] CC 76",
-      "onMessage": "volume/bee?value=$v"
+      "onMessage": "session/bee?value=$v"
     },
     "K8": {
       "message": "[14] CC 77",
-      "onMessage": "volume/main?value=$v"
+      "onMessage": "output/main?value=$v"
     }
   }
 }

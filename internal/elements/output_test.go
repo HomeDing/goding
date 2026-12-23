@@ -15,8 +15,8 @@ func TestNewOutputFactory(t *testing.T) {
 	if got, want := output.GetKey(), "output/speaker"; got != want {
 		t.Fatalf("GetKey() = %q, want %q", got, want)
 	}
-	if got := output.Config["device"]; got != "" {
-		t.Fatalf("device config = %q, want empty", got)
+	if got := output.Config["name"]; got != "" {
+		t.Fatalf("name config = %q, want empty", got)
 	}
 	if got := output.Values["default"]; got != "0" {
 		t.Fatalf("default = %q, want 0", got)
@@ -35,11 +35,11 @@ func TestNewOutputFactory(t *testing.T) {
 func TestOutputSetNormalizesBooleans(t *testing.T) {
 	output := NewOutputFactory("speaker").(*Output)
 
-	if !output.Set("device", "Studio Speakers") {
-		t.Fatal("expected device config to be accepted")
+	if !output.Set("name", "Studio Speakers") {
+		t.Fatal("expected name config to be accepted")
 	}
-	if got := output.Config["device"]; got != "Studio Speakers" {
-		t.Fatalf("device = %q, want Studio Speakers", got)
+	if got := output.Config["name"]; got != "studio speakers" {
+		t.Fatalf("name = %q, want studio speakers", got)
 	}
 	if output.Set("socks", "on") {
 		t.Fatal("expected unknown socks key to be rejected")
@@ -74,6 +74,36 @@ func TestOutputSetNormalizesBooleans(t *testing.T) {
 	}
 	if got := output.Values["mute"]; got != "0" {
 		t.Fatalf("invalid boolean input should be stored as 0, got %q", got)
+	}
+}
+
+func TestOutputTracksConfiguredStartupState(t *testing.T) {
+	output := NewOutputFactory("speaker").(*Output)
+	if output.volumeConfigured || output.muteConfigured {
+		t.Fatal("new Output should not treat defaults as configured startup values")
+	}
+	if !output.Set("volume", "74") {
+		t.Fatal("expected volume to be accepted")
+	}
+	if !output.Set("mute", "1") {
+		t.Fatal("expected mute to be accepted")
+	}
+	if !output.volumeConfigured || !output.muteConfigured {
+		t.Fatal("explicit volume/mute settings should be tracked")
+	}
+}
+
+func TestOutputSetDeviceNameAlias(t *testing.T) {
+	output := NewOutputFactory("speaker").(*Output)
+
+	if !output.Set("device", "Studio Speakers") {
+		t.Fatal("expected legacy device alias to be accepted")
+	}
+	if got := output.Config["name"]; got != "studio speakers" {
+		t.Fatalf("name = %q, want studio speakers", got)
+	}
+	if _, exists := output.Config["device"]; exists {
+		t.Fatal("device should not be stored as an Output configuration key")
 	}
 }
 

@@ -73,18 +73,18 @@ none for this element.
   "midi": {
     "K5": {
       "message": "[14] CC 74",
-      "onMessage": "volume/sysSound?value=$v"
+      "onMessage": "session/sysSound?value=$v"
     },
     "K8": {
       "message": "[14] CC 77",
-      "onMessage": "volume/main?value=$v"
+      "onMessage": "output/main?value=$v"
     }
   }
 }
 ```
 
 In this example, a control-change message on channel 14 with controller 74 queues an
-action for `volume/sysSound`. The incoming controller value replaces `$v`. Element IDs
+action for `session/sysSound`. The incoming controller value replaces `$v`. Element IDs
 such as `K5` and `K8` identify the mappings in configuration; the MIDI message itself
 determines when each action matches.
 

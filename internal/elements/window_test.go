@@ -104,6 +104,46 @@ func TestFindWindowRejectsEmptyName(t *testing.T) {
 	}
 }
 
+func TestWindowTracksConfiguredStartupState(t *testing.T) {
+	window := NewWindowFactory("edge").(*Window)
+	if window.volumeConfigured || window.muteConfigured {
+		t.Fatal("new Window should not treat defaults as configured startup values")
+	}
+	if !window.Set("volume", "74") {
+		t.Fatal("expected volume to be accepted")
+	}
+	if !window.Set("mute", "1") {
+		t.Fatal("expected mute to be accepted")
+	}
+	if !window.volumeConfigured || !window.muteConfigured {
+		t.Fatal("explicit volume/mute settings should be tracked")
+	}
+}
+
+func TestWindowSetValueAlias(t *testing.T) {
+	window := NewWindowFactory("edge").(*Window)
+
+	if !window.Set("value", "35") {
+		t.Fatal("expected value alias to be accepted")
+	}
+	if got := window.Values["volume"]; got != "35" {
+		t.Fatalf("volume = %q, want 35", got)
+	}
+	if _, exists := window.Values["value"]; exists {
+		t.Fatal("value should not be stored as a Window runtime value")
+	}
+}
+
+func TestWindowSetNormalizesName(t *testing.T) {
+	window := NewWindowFactory("edge").(*Window)
+	if !window.Set("name", "  Microsoft Edge  ") {
+		t.Fatal("expected name to be accepted")
+	}
+	if got := window.Config["name"]; got != "microsoft edge" {
+		t.Fatalf("name = %q, want microsoft edge", got)
+	}
+}
+
 func TestWindowSetVolumeUsesConfiguredName(t *testing.T) {
 	window := NewWindowFactory("browser").(*Window)
 	if !window.Set("name", "Edge") {

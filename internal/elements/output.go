@@ -12,6 +12,7 @@ package elements
 import (
 	"log/slog"
 	"strconv"
+	"strings"
 
 	"github.com/HomeDing/goding/internal/audio"
 	"github.com/HomeDing/goding/internal/common"
@@ -21,6 +22,8 @@ import (
 type Output struct {
 	Base
 	deviceControl
+	volumeConfigured bool
+	muteConfigured   bool
 }
 
 // register this element with the factory function for creating new instances.
@@ -32,7 +35,7 @@ func init() {
 func NewOutputFactory(elementID string) common.Element {
 	e := &Output{Base: *NewBaseFactory("output", elementID)}
 
-	e.Config["device"] = ""   // "device" is the name of the output device to be controlled, e.g., "Speakers (Realtek(R) Audio)"
+	e.Config["name"] = ""     // "name" is the name of the output device to be controlled, e.g., "Speakers (Realtek(R) Audio)"
 	e.Config["osd"] = "1"     // "osd" is a boolean indicating whether to show on-screen display (1) or not (0)
 	e.Values["volume"] = "50" // initial volume level (0-100)
 	e.Values["default"] = "0" // "default" is a boolean indicating whether this output device should be the default output device (1) or not (0)
@@ -47,10 +50,14 @@ func (e *Output) Set(key, value string) bool {
 	if key == "value" {
 		key = "volume"
 	}
+	if key == "device" {
+		key = "name"
+	}
 
 	switch key {
-	case "device":
-		if !e.Base.Set(key, value) {
+	case "name":
+		normalized := strings.ToLower(strings.TrimSpace(value))
+		if !e.Base.Set(key, normalized) {
 			return false
 		}
 		e.clearDevice()
@@ -62,6 +69,7 @@ func (e *Output) Set(key, value string) bool {
 		if !ok {
 			return false
 		}
+		e.volumeConfigured = true
 		if !e.Base.Set("volume", strconv.Itoa(volume)) {
 			return false
 		}
@@ -76,6 +84,9 @@ func (e *Output) Set(key, value string) bool {
 	case "default", "mute":
 		// make sure it is a boolean value, and store it as 0 or 1
 		parsed := parseBool(value)
+		if key == "mute" {
+			e.muteConfigured = true
+		}
 		e.Base.SetBool(key, parsed)
 		e.applyConfiguredState()
 		return true
@@ -108,21 +119,32 @@ func (e *Output) applyConfiguredState() {
 		device := e.getDevice()
 
 		if device != nil {
-			if volume, err := strconv.Atoi(e.Values["volume"]); err == nil {
-				setDeviceVolume(e.GetKey(), "output", device, clampVolume(volume), false)
+			if e.volumeConfigured {
+				if volume, err := strconv.Atoi(e.Values["volume"]); err == nil {
+					setDeviceVolume(e.GetKey(), "output", device, clampVolume(volume), false)
+				}
+			} else if volume, err := device.GetVolume(); err == nil {
+				e.Values["volume"] = strconv.Itoa(clampVolume(volume))
 			}
 			if e.Values["default"] == "1" {
 				e.setDefault(device)
 				e.Base.SetBool("default", false) // reset the default flag after applying it
 			}
-			e.setMute(device, e.Values["mute"] == "1")
+			if e.muteConfigured {
+				e.setMute(device, e.Values["mute"] == "1")
+			} else if muted, err := device.GetMute(); err == nil {
+				e.Values["mute"] = "0"
+				if muted {
+					e.Values["mute"] = "1"
+				}
+			}
 		}
 	}
 }
 
 // getDevice resolves the configured output device and caches it for future use.
 func (e *Output) getDevice() *audio.DeviceInfo {
-	name := e.Config["device"]
+	name := e.Config["name"]
 	if name == "" {
 		slog.Warn("output device name is not configured", "element", e.GetKey())
 		return nil

@@ -11,6 +11,7 @@ package elements
 import (
 	"log/slog"
 	"strconv"
+	"strings"
 
 	"github.com/HomeDing/goding/internal/audio"
 	"github.com/HomeDing/goding/internal/common"
@@ -20,6 +21,8 @@ import (
 type Input struct {
 	Base
 	deviceControl
+	volumeConfigured bool
+	muteConfigured   bool
 }
 
 // init registers the Input element type with the element factory.
@@ -30,7 +33,7 @@ func init() {
 // NewInputFactory creates an Input element with its default configuration.
 func NewInputFactory(elementID string) common.Element {
 	e := &Input{Base: *NewBaseFactory("input", elementID)}
-	e.Config["device"] = ""
+	e.Config["name"] = ""
 	e.Config["osd"] = "1"
 	e.Values["volume"] = "50"
 	e.Values["mute"] = "0"
@@ -43,10 +46,14 @@ func (e *Input) Set(key, value string) bool {
 	if key == "value" {
 		key = "volume"
 	}
+	if key == "device" {
+		key = "name"
+	}
 
 	switch key {
-	case "device":
-		if !e.Base.Set(key, value) {
+	case "name":
+		normalized := strings.ToLower(strings.TrimSpace(value))
+		if !e.Base.Set(key, normalized) {
 			return false
 		}
 		e.clearDevice()
@@ -58,6 +65,7 @@ func (e *Input) Set(key, value string) bool {
 		if !ok {
 			return false
 		}
+		e.volumeConfigured = true
 		normalized := strconv.Itoa(volume)
 		if !e.Base.Set("volume", normalized) {
 			return false
@@ -70,6 +78,7 @@ func (e *Input) Set(key, value string) bool {
 		return true
 
 	case "mute":
+		e.muteConfigured = true
 		muted := parseBool(value)
 		e.Base.SetBool(key, muted)
 		e.applyConfiguredState()
@@ -100,12 +109,25 @@ func (e *Input) watchDeviceChanges() {
 // applyConfiguredState applies volume-independent configuration when the element is active.
 func (e *Input) applyConfiguredState() {
 	if e.isActive {
-		if volume, err := strconv.Atoi(e.Values["volume"]); err == nil {
-			if device := e.getDevice(); device != nil {
+		device := e.getDevice()
+		if device == nil {
+			return
+		}
+		if e.volumeConfigured {
+			if volume, err := strconv.Atoi(e.Values["volume"]); err == nil {
 				setDeviceVolume(e.GetKey(), "input", device, clampVolume(volume), false)
 			}
+		} else if volume, err := device.GetVolume(); err == nil {
+			e.Values["volume"] = strconv.Itoa(clampVolume(volume))
 		}
-		e.applyConfiguredMute()
+		if e.muteConfigured {
+			e.applyConfiguredMute()
+		} else if muted, err := device.GetMute(); err == nil {
+			e.Values["mute"] = "0"
+			if muted {
+				e.Values["mute"] = "1"
+			}
+		}
 	}
 }
 
@@ -123,7 +145,7 @@ func (e *Input) applyConfiguredMute() {
 
 // getDevice resolves the configured input device and caches it for later operations.
 func (e *Input) getDevice() *audio.DeviceInfo {
-	name := e.Config["device"]
+	name := e.Config["name"]
 	if name == "" {
 		slog.Warn("input device name is not configured", "element", e.GetKey())
 		return nil

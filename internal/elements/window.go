@@ -28,6 +28,8 @@ import (
 // Window finds an open application window and brings it to the foreground.
 type Window struct {
 	Base
+	volumeConfigured bool
+	muteConfigured   bool
 }
 
 // init registers the Window element type with the element factory.
@@ -49,7 +51,7 @@ func NewWindowFactory(elementID string) common.Element {
 
 // nameMatches reports whether name occurs in a window title or application name.
 func (e *Window) nameMatches(title, applicationName string) bool {
-	name := strings.ToLower(strings.TrimSpace(e.Config["name"]))
+	name := e.Config["name"]
 	if name == "" {
 		return false
 	}
@@ -112,9 +114,22 @@ func getWindowProcessID(hwnd foundation.HWND) uint32 {
 	return processID
 } // getWindowProcessID()
 
+// findAudioSession resolves an application session by window process ID, then by name.
+func (e *Window) findAudioSession(hwnd foundation.HWND) *audio.SessionInfo {
+	session := audio.FindSessionByPID(getWindowProcessID(hwnd))
+	if session != nil {
+		return session
+	}
+	name := e.Config["name"]
+	if name == "" {
+		return nil
+	}
+	return audio.FindSession(name)
+}
+
 // findWindow searches visible top-level windows and returns the first name match.
 func (e *Window) findWindow() (foundation.HWND, error) {
-	name := strings.TrimSpace(e.Config["name"])
+	name := e.Config["name"]
 	if name == "" {
 		return 0, fmt.Errorf("window name is empty")
 	}
@@ -180,7 +195,7 @@ func (e *Window) volume(volume int) (bool, error) {
 		return false, nil
 	}
 
-	session := audio.FindSessionByPID(getWindowProcessID(hwnd))
+	session := e.findAudioSession(hwnd)
 	if session == nil {
 		return false, nil
 	}
@@ -200,7 +215,7 @@ func (e *Window) mute(muted bool) (bool, error) {
 		return false, nil
 	}
 
-	session := audio.FindSessionByPID(getWindowProcessID(hwnd))
+	session := e.findAudioSession(hwnd)
 	if session == nil {
 		return false, nil
 	}
@@ -213,8 +228,21 @@ func (e *Window) mute(muted bool) (bool, error) {
 // Set applies Window configuration and handles foreground actions.
 func (e *Window) Set(key, value string) bool {
 	slog.Debug("window.set", "element", e.GetKey(), "key", key, "value", value)
+	if key == "value" {
+		key = "volume"
+	}
 
 	switch key {
+	case "name":
+		normalized := strings.ToLower(strings.TrimSpace(value))
+		if !e.Base.Set(key, normalized) {
+			return false
+		}
+		if e.isActive {
+			e.applyStartupState()
+		}
+		return true
+
 	case "foreground":
 		name := e.Config["name"]
 		if name == "" {
@@ -254,6 +282,7 @@ func (e *Window) Set(key, value string) bool {
 		if !ok {
 			return false
 		}
+		e.volumeConfigured = true
 		if !e.Base.Set("volume", strconv.Itoa(volume)) {
 			return false
 		}
@@ -274,6 +303,7 @@ func (e *Window) Set(key, value string) bool {
 		return true
 
 	case "mute":
+		e.muteConfigured = true
 		muted := parseBool(value)
 		if !e.Base.SetBool("mute", muted) {
 			return false
@@ -303,23 +333,38 @@ func (e *Window) Set(key, value string) bool {
 func (e *Window) Start() {
 	slog.Debug("window.start", "element", e.GetKey())
 	e.Base.Start()
-	if volume, ok := parseVolume(e.Values["volume"]); ok {
-		hwnd, err := e.findWindow()
-		if err == nil && hwnd != 0 {
-			session := audio.FindSessionByPID(getWindowProcessID(hwnd))
-			if err := setSessionVolume(session, volume, false); err != nil {
-				slog.Warn("failed to set window volume at startup", "element", e.GetKey(), "volume", volume, "error", err)
+	e.applyStartupState()
+}
+
+// applyStartupState applies explicit state or reads the window session state.
+func (e *Window) applyStartupState() {
+	hwnd, err := e.findWindow()
+	if err != nil || hwnd == 0 {
+		return
+	}
+	session := e.findAudioSession(hwnd)
+	if !e.volumeConfigured {
+		if session != nil {
+			if volume, err := session.GetVolume(); err == nil {
+				e.Values["volume"] = strconv.Itoa(clampVolume(volume))
 			}
+		}
+	} else if volume, ok := parseVolume(e.Values["volume"]); ok {
+		if err := setSessionVolume(session, volume, false); err != nil {
+			slog.Warn("failed to set window volume at startup", "element", e.GetKey(), "volume", volume, "error", err)
 		}
 	}
-	if e.Values["mute"] == "1" {
-		hwnd, err := e.findWindow()
-		if err == nil && hwnd != 0 {
-			session := audio.FindSessionByPID(getWindowProcessID(hwnd))
-			if err := setSessionMute(session, true); err != nil {
-				slog.Warn("failed to mute window at startup", "element", e.GetKey(), "error", err)
+	if !e.muteConfigured {
+		if session != nil {
+			if muted, err := session.GetMute(); err == nil {
+				e.Values["mute"] = "0"
+				if muted {
+					e.Values["mute"] = "1"
+				}
 			}
 		}
+	} else if err := setSessionMute(session, e.Values["mute"] == "1"); err != nil {
+		slog.Warn("failed to set window mute at startup", "element", e.GetKey(), "error", err)
 	}
 }
 

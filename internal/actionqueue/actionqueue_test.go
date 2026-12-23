@@ -14,12 +14,12 @@ import (
 
 func TestRemoveActionsForTarget(t *testing.T) {
 	actions := []string{
-		"volume/1?value=10",
+		"output/1?value=10",
 		"switch/2?value=1",
-		"volume/1?value=20",
+		"output/1?value=20",
 	}
 
-	got := removeActionsForTarget(actions, "volume/1")
+	got := removeActionsForTarget(actions, "output/1")
 	want := []string{"switch/2?value=1"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("removeActionsForTarget() = %v, want %v", got, want)
