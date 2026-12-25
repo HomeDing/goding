@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/HomeDing/goding/internal/elements/registry"
 	"github.com/HomeDing/goding/internal/global"
@@ -47,9 +48,14 @@ var (
 // This function is safe for concurrent use by multiple goroutines. It
 // preserves FIFO ordering and starts the dispatcher when needed.
 func Add(action string) {
+	actions := splitActions(action)
+	if len(actions) == 0 {
+		return
+	}
+
 	mu.Lock()
-	// Append preserves FIFO order.
-	queue = append(queue, action)
+	// Append preserves FIFO order across all comma-separated actions.
+	queue = append(queue, actions...)
 	mu.Unlock()
 
 	// start the worker only once, when the first action is added. Subsequent calls will not start additional workers.
@@ -64,10 +70,32 @@ func Add(action string) {
 	}
 }
 
+func splitActions(action string) []string {
+	parts := strings.Split(action, ",")
+	actions := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part != "" {
+			actions = append(actions, part)
+		}
+	}
+	return actions
+}
+
 // AddOnce removes queued actions for the same target before appending action.
 // The target is the portion before '?', so parameter changes do not create
 // additional pending actions for the same element. It then schedules dispatch.
 func AddOnce(action string) {
+	if strings.Contains(action, ",") {
+		slog.Error("AddOnce accepts only one action", "action", action)
+		return
+	}
+
+	action = strings.TrimSpace(action)
+	if action == "" {
+		return
+	}
+
 	if global.VerboseFlag {
 		slog.Info("AddOnce", "action", action)
 	}
@@ -109,9 +137,35 @@ func dispatchWorker() {
 			<-wake
 			continue
 		}
+		if duration, special := parseWaitAction(action); special {
+			if duration < 0 {
+				slog.Error("invalid wait duration", "action", action)
+				continue
+			}
+			time.Sleep(duration)
+			continue
+		}
 		DispatchNow(action)
 	}
 } // dispatchWorker()
+
+func parseWaitAction(action string) (time.Duration, bool) {
+	action = strings.TrimSpace(action)
+	name, durationText, found := strings.Cut(action, ":")
+	name = strings.ToLower(name)
+	if !found || (name != "wait" && name != "w") {
+		return 0, false
+	}
+
+	duration, err := time.ParseDuration(strings.TrimSpace(durationText))
+	if err != nil {
+		return -1, true
+	}
+	if duration < 0 {
+		return -1, true
+	}
+	return duration, true
+} // parseWaitAction()
 
 // GetNext removes and returns the oldest action from the buffer.
 //
@@ -186,3 +240,5 @@ func DispatchNow(action string) {
 		}
 	}
 }
+
+// End.

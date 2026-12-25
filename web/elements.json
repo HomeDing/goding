@@ -8,6 +8,38 @@
     "events": ["onSysStart", "onStart"]
   },
 
+  "input": {
+    "properties": ["name", "osd", "active"],
+    "actions": ["volume", "mute", "start", "stop"]
+  },
+
+  "output": {
+    "properties": ["name", "osd", "active"],
+    "actions": ["volume", "default", "mute", "start", "stop"]
+  },
+
+  "keyboard": {
+    "properties": ["command", "active"],
+    "actions": ["type", "start", "stop"]
+  },
+
+  "session": {
+    "properties": ["name", "osd", "active"],
+    "actions": ["volume", "mute", "start", "stop"]
+  },
+
+  "window": {
+    "properties": ["name", "osd", "active"],
+    "actions": ["foreground", "minimize", "volume", "mute", "start", "stop"]
+  },
+
+  "midi": {
+    "properties": ["message", "active"],
+    "actions": ["start", "stop"],
+    "events": ["onmessage"]
+  },
+
+
   "state": {
     "sys": "true",
     "properties": ["savedelay"],

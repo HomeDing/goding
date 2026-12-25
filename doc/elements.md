@@ -76,9 +76,17 @@ the network when devices interact with each other.
 * `output/speaker?mute=0` -- send a mute action to the output element. Value = 0 to unmute.
 The action `device/0?log=level:high` -- add `level:high` to stdout using the [Device Element](device-element.md).
 
-Multiple comma-separated actions in one event are documented for the action format, but this dispatch behavior is not implemented yet:
+Multiple comma-separated actions can be passed to `Add()` and are queued as separate actions:
 
 * `digitalout/led?value=$v,digitalout/relais?value=$v`
+
+Special wait actions pause processing before the next queued action. Use Go duration
+syntax with `time.ParseDuration`, such as `500ms`, `2s`, or `1m30s`:
+
+* `wait:500ms`
+* `w:2s`
+
+`AddOnce()` accepts only one action and rejects comma-separated multiple actions.
 
 Remote-device addressing is also documented, but not implemented yet:
 

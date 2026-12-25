@@ -1,8 +1,8 @@
+board-bundle.sfc
 board-new.htm
 board-templates.htm
 board.htm
 browserconfig.xml
-ding.htm
 elements.json
 favicon.svg
 icons.svg
@@ -16,8 +16,3 @@ panel.htm
 site.webmanifest
 updateicons.htm
 sfc/loader.js
-sfc/u-color.sfc
-sfc/u-gaugechart.sfc
-sfc/u-linechart.sfc
-sfc/u-piechart.sfc
-sfc/u-toast.sfc

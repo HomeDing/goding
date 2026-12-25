@@ -126,6 +126,13 @@ func Run(wg *sync.WaitGroup) error {
 	for _, route := range registeredRoutes {
 		mux.Handle(route.pattern, route.handler)
 	}
+
+	mux.HandleFunc("GET /env.json", func(w http.ResponseWriter, r *http.Request) {
+		data := "{}"
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(data))
+	})
+
 	mux.HandleFunc("GET /config.json", func(w http.ResponseWriter, r *http.Request) {
 		data := config.RawJSON()
 		if data == "" {

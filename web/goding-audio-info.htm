@@ -13,13 +13,24 @@
   <header>
     <h1>Audio devices and sessions</h1>
   </header>
+  <nav class='navbar'>
+    <a href='/goding-index.htm'>Home</a>
+    <a href='/goding-midi-info.htm'>MIDI-Info</a>
+    <a href='/goding-audio-info.htm'>Audio-Info</a>
+  </nav>
 
   <main>
     <h2>Audio sessions</h2>
     <p id="sessions-status" role="status">Loading audio sessions...</p>
     <table id="sessions" hidden>
       <thead>
-        <tr><th scope="col">Name</th><th scope="col">PID</th><th scope="col">Flow</th><th scope="col">Active</th><th scope="col">System sound</th></tr>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">PID</th>
+          <th scope="col">Flow</th>
+          <th scope="col">Active</th>
+          <th scope="col">System sound</th>
+        </tr>
       </thead>
       <tbody></tbody>
     </table>
@@ -28,7 +39,11 @@
     <p id="input-status" role="status">Loading input devices...</p>
     <table id="input" hidden>
       <thead>
-        <tr><th scope="col">Name</th><th scope="col">ID</th><th scope="col">Flow</th></tr>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">ID</th>
+          <th scope="col">Flow</th>
+        </tr>
       </thead>
       <tbody></tbody>
     </table>
@@ -37,7 +52,11 @@
     <p id="output-status" role="status">Loading output devices...</p>
     <table id="output" hidden>
       <thead>
-        <tr><th scope="col">Name</th><th scope="col">ID</th><th scope="col">Flow</th></tr>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">ID</th>
+          <th scope="col">Flow</th>
+        </tr>
       </thead>
       <tbody></tbody>
     </table>

@@ -93,6 +93,15 @@ added and dispatches queued actions asynchronously in order. `AddOnce` replaces 
 actions for the same target (the part before `?`), which is used e.g. for MIDI-triggered
 actions when they appear frequently and only the last action has to be in effect.
 
+`Add` accepts multiple comma-separated actions and queues each entry separately.
+`AddOnce` accepts only a single action.
+
+
+## Special Actions
+
+The special actions `wait:<duration>` and `w:<duration>` pause dispatch for the parsed
+Go duration before processing the next queued action.
+
 
 ### Additional coroutine examples in the workspace
 

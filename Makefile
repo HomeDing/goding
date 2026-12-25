@@ -4,7 +4,7 @@ $(info )
 $(info ===== Make of GoDing =====)
 $(info )
 
-.DEFAULT_GOAL := build
+.DEFAULT_GOAL := help
 BINARY := goDing.exe
 PKG := . # main.go
 
