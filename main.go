@@ -155,9 +155,9 @@ func main() {
 
 	// Set the default log level to warning to reduce verbosity in normal operation.
 	slog.SetLogLoggerLevel(slog.LevelInfo)
-	if !global.HasTerminal {
-		slog.SetDefault(slog.New(slog.DiscardHandler))
-	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	})))
 
 	// Enable the following lines to get debug output from the start
 	// slog.SetLogLoggerLevel(slog.LevelDebug)
@@ -223,8 +223,11 @@ func main() {
 	}
 
 	if global.VerboseFlag {
-		slog.Info("using verbose logging...")
+		slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
+			Level: slog.LevelDebug,
+		})))
 		slog.SetLogLoggerLevel(slog.LevelDebug)
+		slog.Info("using verbose logging...")
 	}
 
 	deviceElement, err := elements.NewElement("device", "0")

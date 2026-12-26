@@ -82,6 +82,9 @@ func (e *Scene) Set(key string, value string) bool {
 		e.startScene()
 		return true
 
+	case "stop":
+		return false
+
 	default:
 		return e.Base.Set(key, value)
 	}

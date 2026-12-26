@@ -80,6 +80,9 @@ the network when devices interact with each other.
 * `output/speaker?mute=0` -- send a mute action to the output element. Value = 0 to unmute.
 The action `device/0?log=level:high` -- add `level:high` to stdout using the [Device Element](device-element.md).
 
+The [Switch Element](switch-element.md) stores a boolean value and supports `value`
+and `toggle` actions with `onValue`, `onHigh`, and `onLow` events.
+
 Multiple comma-separated actions can be passed to `Add()` and are queued as separate actions:
 
 * `digitalout/led?value=$v,digitalout/relais?value=$v`
