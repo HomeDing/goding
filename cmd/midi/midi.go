@@ -24,6 +24,7 @@ import (
 	actionQueue "github.com/HomeDing/goding/internal/actionqueue"
 	"github.com/HomeDing/goding/internal/global"
 	midiDevices "github.com/HomeDing/goding/internal/midi"
+	midifilter "github.com/HomeDing/goding/internal/midi-filter"
 )
 
 // Package-level variables for managing the MIDI listener state and registered actions.
@@ -61,17 +62,10 @@ var listener *MIDIListener
 
 var once sync.Once
 
-var actionsRegistry map[string]string = make(map[string]string) // map of midi message to action string
-
 // ----- Command implementation
 
 // midi command parameters
 var midiFlags *flag.FlagSet
-
-// normalize the midi message to be used as a key for the registered actions.
-func normalizeMidiMessage(midiMsg string) string {
-	return strings.ToLower(strings.ReplaceAll(midiMsg, " ", ""))
-}
 
 // Initialize the midi command and its flags in the init function, which is called before main.
 // This allows us to set up the command and its flags before parsing the command-line arguments in main.
@@ -107,16 +101,6 @@ func ParseArguments(args []string) (bool, error) {
 	return true, nil
 } // ParseArguments()
 
-// Register a action to be created on a specific signal.
-// The action is a string that represents the action to be taken when the signal is received. The signal is a string that represents the signal to listen for. The action can be a command to execute, a function to call, or any other action that can be represented as a string.
-func Register(midiMsg string, action string) {
-	// normalize the midiMsg to be used as a key for the registered actions.
-	midiMsg = normalizeMidiMessage(midiMsg)
-
-	slog.Debug("midi.register", slog.String("midiMsg", midiMsg), slog.String("action", action))
-	actionsRegistry[midiMsg] = action
-} // Register()
-
 // Go Routine to listen for MIDI events and process them using registered handlers
 func listen(quitChan chan bool, wg *sync.WaitGroup) error {
 
@@ -125,13 +109,13 @@ func listen(quitChan chan bool, wg *sync.WaitGroup) error {
 	defer func() { isStarted = false }()
 
 	err := midiDevices.ListenInputDevice(global.MidiDeviceName, quitChan, func(message midiDevices.Message) {
-		midiMsg := normalizeMidiMessage(message.String())
+		midiMsg := midifilter.Normalize(message.String())
 		if global.VerboseFlag {
 			slog.Info("midi.message", "message", midiMsg, "value", message.Value)
 		}
 
-		action := actionsRegistry[midiMsg]
-		if len(action) > 0 {
+		action, found := midifilter.Find(midiMsg, message.Value)
+		if found {
 			action = strings.ReplaceAll(action, "$v", strconv.Itoa(int(message.Value)))
 			actionQueue.AddOnce(action)
 			return

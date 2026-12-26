@@ -102,6 +102,10 @@ actions when they appear frequently and only the last action has to be in effect
 The special actions `wait:<duration>` and `w:<duration>` pause dispatch for the parsed
 Go duration before processing the next queued action.
 
+The [Scene Element](scene-element.md) emits a configured list of actions from `start`.
+The `steps` configuration is an array, and `delay` controls automatic stepping between
+queued steps.
+
 
 ### Additional coroutine examples in the workspace
 

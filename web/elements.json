@@ -207,7 +207,7 @@
   },
 
   "scene": {
-    "properties": ["steps", "delay"],
+    "properties": ["steps", "delay", "active"],
     "actions": ["start"]
   },
 

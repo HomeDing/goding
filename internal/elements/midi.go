@@ -8,8 +8,10 @@
 package elements
 
 import (
-	"github.com/HomeDing/goding/cmd/midi"
+	"log/slog"
+
 	"github.com/HomeDing/goding/internal/common"
+	midifilter "github.com/HomeDing/goding/internal/midi-filter"
 )
 
 type Midi struct {
@@ -46,10 +48,11 @@ func (e *Midi) Set(key, value string) bool {
 
 // Start initializes the Midi element and registers it with the midi receiver.
 func (e *Midi) Start() {
-	// slog.Debug("midi.start", "element", e.GetKey())
+	slog.Debug("midi.start", "element", e.GetKey())
 
-	// add midi message to the midi receiver
-	midi.Register(e.Config["message"], e.Config["onmessage"])
+	if err := midifilter.Register(e.Config["message"], e.Config["onmessage"]); err != nil {
+		slog.Error("invalid midi action filter", "element", e.GetKey(), "midiMsg", e.Config["message"], "action", e.Config["onmessage"], "error", err)
+	}
 
 	// Start the base element to ensure any base initialization is performed
 	e.Base.Start()

@@ -12,6 +12,7 @@ The power, flexibility and the extensibility of ths project comes from 2 main de
 These were influenced by the [W3C Web of Things] standardization, the well-known Actor
 Interaction Model concepts and the REST full addressing.
 
+
 ## Actor Model
 
 The implementation has borrowed some of the ideas and principles of the “Actor Model”
@@ -43,6 +44,7 @@ The standard interface of every Element is defined by the base Element class. Ev
 
 Actions are dispatched using an internal queue by actionQueue.Add() or actionQueue.AddOnce().
 
+
 ## Events
 
 An Event is what happens inside an element like a new sensor value is available or a
@@ -53,6 +55,7 @@ that occurs when the value of the elements changes. Example:
 
 `"onValue": "(actions here)"`
 
+
 ## Actions
 
 An Action is the data (key and value) that is passed over to the target element
@@ -61,6 +64,7 @@ mentioned in the action notation.
 The notation for Actions is taken from the URL syntax using
 
 `[host:]<type>/<id>?<key>` or `[host:]<type>/<id>?<key>=<value>`
+
 
 ### Examples
 
@@ -92,10 +96,15 @@ Remote-device addressing is also documented, but not implemented yet:
 
 * mypanel:displaytext/temp=$v
 
+The [Scene Element](scene-element.md) queues configured `steps` as presets. It supports
+`start` and optional waiting between automatically queued steps.
+
+
 ## Base Element API
 
 Element implementations embed `elements.Base` to share common identity, configuration,
 state, and lifecycle behavior.
+
 
 ## Stored Data
 
@@ -107,6 +116,7 @@ boolean state for convenient code checks. `active` is `"1"` after `Start` and `"
 
 The constructor initializes `Config["key"]` to the element key and `Values["active"]` to
 `"0"`. An element key has the form `<type>/<id>`.
+
 
 ## Public Functions
 
@@ -122,6 +132,7 @@ The constructor initializes `Config["key"]` to the element key and `Values["acti
 | `(*Base).Stop()`               | Marks the element inactive and sets `Values["active"]` to `"0"`.                            |
 | `(*Base).Loop()`               | Base has no recurring work; always returns false.                                           |
 | `(*Base).State()`              | Returns the runtime `Values` map.                                                           |
+
 
 ### Set Return Value
 

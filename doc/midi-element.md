@@ -35,6 +35,20 @@ channel 2 from controller 74:
 Matching ignores letter case and spaces. For example, `[2] ON C4`, `[2] on c4`, and
 `[2]onc4` match the same event.
 
+Control-change and other value-bearing messages can be filtered by an inclusive
+value range after a comma:
+
+| Filter syntax | Meaning |
+| ------------- | ------- |
+| `[2] CC 74` | Match all values; the default range is `0-127`. |
+| `[2] CC 74,1-127` | Match values from 1 through 127. |
+| `[2] CC 74,1-` | Match values from 1 through the default maximum 127. |
+| `[2] CC 74,-127` | Match values from the default minimum 0 through 127. |
+| `[2] CC 74,0-0` | Match only value 0. |
+
+Minimum and maximum bounds default to `0` and `127` when omitted. Both bounds must
+be between 0 and 127, and the minimum must not exceed the maximum.
+
 
 ## Configuration Attributes
 

@@ -13,6 +13,7 @@ import (
 
 	"github.com/HomeDing/goding/internal/elements"
 	"github.com/HomeDing/goding/internal/elements/registry"
+	"github.com/HomeDing/goding/internal/global"
 )
 
 func TestUnmarshalConfig(t *testing.T) {
@@ -57,6 +58,21 @@ func TestUnmarshalConfig(t *testing.T) {
 				}},
 				"midi": {Elements: map[string]Element{
 					"K7": {Properties: map[string]string{"message": "[14] CC 76"}},
+				}},
+			}},
+		},
+		{
+			name: "scene array",
+			data: `{ "scene": { "day": { "steps": ["light/ceiling?value=1", "light/wall?value=1"], "delay": "1s" } } }`,
+			expected: Config{ElementTypes: map[string]ElementType{
+				"scene": {Elements: map[string]Element{
+					"day": {
+						Properties: map[string]string{
+							"delay": "1s",
+							"steps": `["light/ceiling?value=1","light/wall?value=1"]`,
+						},
+						Arrays: map[string][]string{"steps": {"light/ceiling?value=1", "light/wall?value=1"}},
+					},
 				}},
 			}},
 		},
@@ -121,6 +137,40 @@ func TestCreateElementsUsesFactoriesAndRegistersConfiguredElement(t *testing.T) 
 	}
 	if got := element.Get("volume"); got != "73" {
 		t.Fatalf("registered element value = %q, want %q", got, "73")
+	}
+}
+
+func TestCreateElementsCallsSceneSetWithStepsArray(t *testing.T) {
+	previousConfigMode := global.ConfigMode
+	global.ConfigMode = true
+	defer func() { global.ConfigMode = previousConfigMode }()
+
+	const elementID = "config-scene-test"
+	configuration := Config{ElementTypes: map[string]ElementType{
+		"scene": {Elements: map[string]Element{
+			elementID: {
+				Properties: map[string]string{
+					"steps": `["light/ceiling?value=1","light/wall?value=1"]`,
+					"delay": "1s",
+				},
+				Arrays: map[string][]string{
+					"steps": {"light/ceiling?value=1", "light/wall?value=1"},
+				},
+			},
+		}},
+	}}
+
+	configuration.CreateElements()
+
+	scene := registry.Find("scene", elementID)
+	if scene == nil {
+		t.Fatal("expected scene element to be registered")
+	}
+	if got, want := scene.Get("steps"), `["light/ceiling?value=1","light/wall?value=1"]`; got != want {
+		t.Fatalf("scene steps = %q, want %q", got, want)
+	}
+	if got, want := scene.Get("delay"), "1s"; got != want {
+		t.Fatalf("scene delay = %q, want %q", got, want)
 	}
 }
 
